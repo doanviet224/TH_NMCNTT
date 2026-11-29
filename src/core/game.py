@@ -51,7 +51,7 @@ class Game:
                         continue
 
                 if self.board is not None:
-                    self.board.handle_event(event)
+                    cell = self.board.handle_event(event)
 
                     if self.board.exit_requested:
                         self.back_to_menu()
