@@ -7,8 +7,7 @@ class GameLogic:
     def notify_cell_clicked(self, row, col):
         print(f"Pressed cell: ({row}, {col})")
 
-        # --DEMO--- will be removed
-        
+        # --DEMO--- will be removeo
         if (row, col) not in self.board:
             self.turn_count += 1
             player = 1 if self.turn_count % 2 == 1 else 2
@@ -16,5 +15,7 @@ class GameLogic:
         # ---------------------------------------------------------
 
         # Call
+        #
+        #
         #
         #

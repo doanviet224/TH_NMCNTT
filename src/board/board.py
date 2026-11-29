@@ -8,7 +8,6 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")
 from config import WIDTH, HEIGHT, FPS
 from src.board.input_handler import InputHandler
 from src.ui.renderer import Renderer
-from src.logic.game_logic import GameLogic
 
 
 class Board:
@@ -27,10 +26,9 @@ class Board:
     BOARD_MAX_PX = 650
     CAM_SPEED = 400
 
-    def __init__(self, infinite, size, game_logic=None):
+    def __init__(self, infinite, size):
         self.infinite = infinite
         self.size = size
-        self.game_logic = game_logic
 
         if self.infinite:
             self.real_cells = 100
@@ -83,24 +81,25 @@ class Board:
         return cx, cy
 
     def handle_event(self, event):
-        self.input_handler.handle_event(event)
+        return self.input_handler.handle_event(event)
 
     def update(self, dt):
         self.input_handler.update(dt)
 
-    def draw(self, screen):
-        board_data = self.game_logic.board if self.game_logic is not None else None
+    def draw(self, screen, board_data=None):
         self.renderer.draw(screen, board_data)
 
-    def run_frame(self, screen, events, dt):
+    def run_frame(self, screen, events, dt, board_data=None):
         for event in events:
             self.handle_event(event)
 
         self.update(dt)
-        self.draw(screen)
+        self.draw(screen, board_data)
 
 
 def test_board():
+    from src.logic.game_logic import GameLogic
+
     pygame.init()
 
     screen = pygame.display.set_mode((Board.WIDTH, Board.HEIGHT))
@@ -108,7 +107,7 @@ def test_board():
 
     clock = pygame.time.Clock()
     board = Board(infinite=True, size=15)
-    board.game_logic = GameLogic(board.real_cells)
+    game_logic = GameLogic(board.real_cells)
 
     running = True
 
@@ -120,7 +119,12 @@ def test_board():
             if event.type == pygame.QUIT:
                 running = False
 
-        board.run_frame(screen, events, dt)
+            cell = board.handle_event(event)
+            if cell is not None:
+                game_logic.notify_cell_clicked(*cell)
+
+        board.update(dt)
+        board.draw(screen, game_logic.board)
         if board.exit_requested:
             running = False
 

@@ -52,11 +52,10 @@ class InputHandler:
             ###################################
 
             ###################################
-            # Kiểm tra click chọn ô cờ & gửi thẳng tọa độ cho GameLogic
+            # Kiểm tra click chọn ô cờ — trả cell về cho game.py xử lí
             cell = b.pos_to_cell(event.pos)
             if cell is not None:
-                if b.game_logic is not None:
-                    b.game_logic.notify_cell_clicked(*cell)
+                return cell
             ###################################
 
         ###################################
