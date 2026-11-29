@@ -6,6 +6,7 @@ from config import WIDTH, HEIGHT, FPS, WINDOW_TITLE
 from src.ui.menu import Menu
 from src.board.board import Board
 from src.ui.renderer import Renderer
+from src.logic.game_logic import GameLogic
 
 
 
@@ -24,6 +25,7 @@ class Game:
         self.menu = Menu(self.screen)
         self.board = None
         self.match_config = None
+        self.game_logic = None
 
     # ---------------- EVENTS ----------------
 
@@ -54,6 +56,8 @@ class Game:
                     if self.board.exit_requested:
                         self.back_to_menu()
                         break
+                    if cell is not None:
+                        self.game_logic.notify_cell_clicked(*cell)
 
             elif self.state == PAUSED:
                 pass
@@ -78,11 +82,14 @@ class Game:
             size=config["size"]
         )
 
+        self.game_logic = GameLogic(self.board.real_cells)
+
         self.state = PLAYING
 
     def back_to_menu(self):
         self.board = None
         self.match_config = None
+        self.game_logic = None
 
         self.menu.reset()
         self.state = MENU
@@ -105,7 +112,8 @@ class Game:
 
         elif self.state == PLAYING:
             if self.board is not None:
-                self.board.draw(self.screen)
+                board_data = self.game_logic.board if self.game_logic is not None else None
+                self.board.draw(self.screen, board_data)
 
         pygame.display.flip()
 
