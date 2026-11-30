@@ -1,18 +1,16 @@
-from dataclasses import dataclass, asdict
+def make_cell(row, col, symbol):
+    """Một ô có quân trên board."""
+    return {"row": row, "col": col, "symbol": symbol}
 
 
-@dataclass(frozen=True)
-class Move:
-    """Một nước đi đã được thực hiện (không sửa được sau khi tạo)."""
-    row: int
-    col: int
-    symbol: int     # quân đã đặt: X hoặc O
-    number: int     # thứ tự nước đi trong ván, bắt đầu từ 1
+def make_move(number, row, col, symbol):
+    """Một nước đi trong lịch sử (number là thứ tự nước đi, bắt đầu từ 1)."""
+    return {"number": number, "row": row, "col": col, "symbol": symbol}
 
-    def to_dict(self):
-        """{"row": 7, "col": 7, "symbol": 1, "number": 1}, dùng khi lưu ván ra file/JSON."""
-        return asdict(self)
 
-    @classmethod
-    def from_dict(cls, data):
-        return cls(**data)
+def find_cell(board, row, col):
+    """Trả về dict của ô (row, col) nếu đã có quân, ngược lại None."""
+    for cell in board:
+        if cell["row"] == row and cell["col"] == col:
+            return cell
+    return None
