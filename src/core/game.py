@@ -4,6 +4,7 @@ import pygame
 from src.core.states import MENU, PLAYING, PAUSED, GAME_OVER
 from config import WIDTH, HEIGHT, FPS, WINDOW_TITLE
 from src.ui.menu import Menu
+from src.ui.dialogs import ExitGameDialog, ExitMatchDialog
 from src.board.board import Board
 from src.ui.renderer import Renderer
 from src.logic.game_logic import GameLogic
@@ -26,6 +27,8 @@ class Game:
         self.board = None
         self.match_config = None
         self.game_logic = None
+        self.dialog = None
+        self.dialog_action = None
 
     # ---------------- EVENTS ----------------
 
@@ -33,8 +36,26 @@ class Game:
         for event in pygame.event.get():
 
             if event.type == pygame.QUIT:
-                self.running = False
-                return
+                if self.dialog is None:
+                    self.open_exit_game_dialog()
+                continue
+
+            if self.dialog is not None:
+                self.dialog.handle_event(event)
+                if self.dialog.result is True:
+                    action = self.dialog_action
+                    self.dialog = None
+                    self.dialog_action = None
+                    if action == "quit":
+                        self.running = False
+                        return
+                    if action == "menu":
+                        self.back_to_menu()
+                        break
+                elif self.dialog.result is False:
+                    self.dialog = None
+                    self.dialog_action = None
+                continue
 
             if self.state == MENU:
                 self.menu.handle_event(event)
@@ -44,18 +65,18 @@ class Game:
                     return
 
             elif self.state == PLAYING:
-
                 if event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
-                        self.back_to_menu()
+                        self.open_exit_match_dialog()
                         continue
 
                 if self.board is not None:
                     cell = self.board.handle_event(event)
 
                     if self.board.exit_requested:
-                        self.back_to_menu()
-                        break
+                        self.board.exit_requested = False
+                        self.open_exit_match_dialog()
+                        continue
                     if cell is not None:
                         self.game_logic.notify_cell_clicked(*cell)
 
@@ -86,10 +107,24 @@ class Game:
 
         self.state = PLAYING
 
+    def open_exit_match_dialog(self):
+        if self.board is not None:
+            self.board.dragging = False
+        self.dialog = ExitMatchDialog(self.screen.get_size(), sound=self.menu.click_sound)
+        self.dialog_action = "menu"
+
+    def open_exit_game_dialog(self):
+        if self.board is not None:
+            self.board.dragging = False
+        self.dialog = ExitGameDialog(self.screen.get_size(), sound=self.menu.click_sound)
+        self.dialog_action = "quit"
+
     def back_to_menu(self):
         self.board = None
         self.match_config = None
         self.game_logic = None
+        self.dialog = None
+        self.dialog_action = None
 
         self.menu.reset()
         self.state = MENU
@@ -101,7 +136,7 @@ class Game:
             self.menu.update(dt) if hasattr(self.menu, "update") else None
 
         elif self.state == PLAYING:
-            if self.board is not None:
+            if self.board is not None and self.dialog is None:
                 self.board.update(dt)
 
     # ---------------- DRAW ----------------
@@ -114,6 +149,9 @@ class Game:
             if self.board is not None:
                 board_data = self.game_logic.board if self.game_logic is not None else None
                 self.board.draw(self.screen, board_data)
+
+        if self.dialog is not None:
+            self.dialog.draw(self.screen)
 
         pygame.display.flip()
 
