@@ -3,14 +3,17 @@ from src.logic.draw_checker import DrawChecker
 
 
 class GameLogic:
-    def __init__(self, size, block_both_ends=False, infinite=False):
-        self.size = size
+    def __init__(self, config):
+        self.config = config
+        self.infinite = config.get("infinite", False)
+        self.size = 100 if self.infinite else config.get("size", 15)
+        self.win_length = config.get("win", 5)
+        self.block_both_ends = config.get("block_ends", False)
         self.board = {}
         self.turn_count = 0
-        self.win_status = None  # None: đang đánh, 1: player 1 thắng, 2: player 2 thắng, "draw": hòa
-        self.block_both_ends = block_both_ends
-        self.draw_checker = DrawChecker(size, infinite=infinite)
-
+        self.win_status = None
+        self.draw_checker = DrawChecker(self.size, infinite=self.infinite)
+        
     def notify_cell_clicked(self, row, col):
         print(f"Pressed cell: ({row}, {col})")
 
