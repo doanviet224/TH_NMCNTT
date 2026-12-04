@@ -27,9 +27,10 @@ class Board:
     BOARD_MAX_PX = 600
     CAM_SPEED = 400
 
-    def __init__(self, infinite, size):
-        self.infinite = infinite
-        self.size = size
+    def __init__(self, config):
+        self.config = config
+        self.infinite = config.get("infinite", False)
+        self.size = config.get("size", 15)
 
         if self.infinite:
             self.real_cells = 100
