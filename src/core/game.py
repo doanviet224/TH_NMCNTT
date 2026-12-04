@@ -9,7 +9,8 @@ from src.board.board import Board
 from src.ui.renderer import Renderer
 from src.logic.game_logic import GameLogic
 
-
+from src.data.save_manager import SaveManager
+from src.ui.game_hud import GameHUD
 
 
 class Game:
@@ -24,13 +25,14 @@ class Game:
         self.running = True
         self.state = MENU
 
-        self.menu = Menu(self.screen)
+        self.menu = Menu(self.screen, can_continue=self.save_manager.has_save())
         self.board = None
         self.match_config = None
         self.game_logic = None
         self.dialog = None
         self.dialog_action = None
 
+        self.hud = None
     # ---------------- EVENTS ----------------
 
     def handle_events(self):
@@ -90,6 +92,8 @@ class Game:
                         continue
                     if cell is not None:
                         self.game_logic.notify_cell_clicked(*cell)
+                        if self.game_logic.win_status is not None:
+                            self.save_manager.delete_save()
 
             elif self.state == PAUSED:
                 pass
@@ -118,12 +122,14 @@ class Game:
 
     def continue_game(self, data):
         self.match_config = data["config"]
-        self.board = Board(infinite=data["config"]["infinite"], size=data["config"]["size"])
-        self.game_logic = GameLogic(self.board.real_cells)
+        self.board = Board(data["config"])
+        self.game_logic = GameLogic(data["config"])
         
         self.game_logic.board = data["board"]
         self.game_logic.turn_count = data["turn_count"]
         self.state = PLAYING
+        self.hud = GameHUD(data["config"], self.board.board_left, HEIGHT)
+        self.menu.continue_requested = False
         
     def open_exit_match_dialog(self):
         if self.board is not None:
@@ -145,7 +151,10 @@ class Game:
         self.dialog_action = None
 
         self.menu.reset()
+        self.menu.set_can_continue(self.save_manager.has_save())
         self.state = MENU
+        
+        self.hud = None
 
     # ---------------- UPDATE ----------------
 
@@ -160,7 +169,7 @@ class Game:
         if self.game_logic is None:
             print("chua co van dau")
             return
-        current_turn  = 1 if self.game_logic.turn_count % 2 == 1 else 2
+        current_turn = 2 if self.game_logic.turn_count % 2 == 1 else 1
         schema = {
             "config" : self.match_config,
             "board" : self.game_logic.board,
