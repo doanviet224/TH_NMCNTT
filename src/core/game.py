@@ -8,7 +8,7 @@ from src.ui.dialogs import ExitGameDialog, ExitMatchDialog
 from src.board.board import Board
 from src.ui.renderer import Renderer
 from src.logic.game_logic import GameLogic
-from src.data.save_manager import SaveManager
+
 
 
 
@@ -110,12 +110,9 @@ class Game:
     def start_game(self, config):
         self.match_config = config
 
-        self.board = Board(
-            infinite=config["infinite"],
-            size=config["size"]
-        )
-
-        self.game_logic = GameLogic(self.board.real_cells)
+        self.board = Board(config)
+        self.game_logic = GameLogic(config)
+        self.hud = GameHUD(config, self.board.board_left, HEIGHT)
 
         self.state = PLAYING
 
@@ -181,6 +178,8 @@ class Game:
             if self.board is not None:
                 board_data = self.game_logic.board if self.game_logic is not None else None
                 self.board.draw(self.screen, board_data)
+            if self.hud is not None:
+                self.hud.draw(self.screen)
 
         if self.dialog is not None:
             self.dialog.draw(self.screen)

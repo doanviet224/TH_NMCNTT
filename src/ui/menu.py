@@ -10,17 +10,21 @@ GREEN, BLUE, PINK, PURPLE = (84, 205, 92), (72, 122, 246), (246, 106, 180), (160
 RED, GRAY, ORANGE = (240, 74, 86), (96, 108, 200), (255, 150, 46)
 
 SIZE_MIN, SIZE_MAX, WIN_MIN = 4, 25, 3
-BACK = {"opponent": "start", "names": "opponent", "mode": "names", "custom": "mode"}
-NAME_MAX = 12   # số ký tự tối đa của tên
+BACK = {"opponent": "start", "names": "opponent", "mode": "names", "custom": "mode",
+        "settings": "start"}
+NAME_MAX = 50   # số ký tự tối đa của tên
 CLICK_SOUND = "game-start-sound-effect.mp3"   # âm thanh click lấy từ buttons.py
 
 
 class Menu:
     """Chuyển trang, lưu lựa chọn của player, đưa cấu hình cho game.py qua get_config()."""
 
-    def __init__(self, screen):
+    def __init__(self, screen, can_continue=False):
         self.W = screen.get_width()
         self.exit_requested = False
+        self.continue_requested = False     # True khi người chơi bấm CONTINUE
+        self.can_continue = can_continue    # có trận đang dở để chơi tiếp không
+        self.sound_on = True                # cài đặt âm thanh (trang SETTINGS)
         self._config = None
         self._fonts = {}
         self.click_sound = self._load_sound(CLICK_SOUND)
@@ -53,12 +57,14 @@ class Menu:
             self._draw_names(screen)
         for widget, _ in self.items:
             widget.draw(screen)
+        if self.page == "start" and not self.can_continue:
+            self._draw_gray(screen, self.items[1][0])   # CONTINUE: xám khi không có trận dở
 
     def get_config(self):
         return self._config
 
     def reset(self):
-        self._config, self.exit_requested = None, False
+        self._config, self.exit_requested, self.continue_requested = None, False, False
         self.go("start")
 
     # ---------- Chuyển trang / lưu lựa chọn ----------
@@ -76,6 +82,15 @@ class Menu:
             self.exit_requested = True
         else:
             self.go(BACK[self.page])
+
+    def set_can_continue(self, value):
+        """game.py gọi khi có / hết trận đang dở: bật hoặc tắt nút CONTINUE."""
+        self.can_continue = value
+        if self.page == "start":
+            self._build()
+
+    def request_continue(self):
+        self.continue_requested = True
 
     def pick_opponent(self, who):
         self.opponent = who
@@ -98,6 +113,8 @@ class Menu:
 
     def set_option(self, key, value):
         setattr(self, key, value)
+        if key == "sound_on" and self.click_sound:
+            self.click_sound.set_volume(0.5 if value else 0)
         self._clamp()
         self._sync()
 
@@ -126,6 +143,13 @@ class Menu:
         except (pygame.error, FileNotFoundError):
             return None
 
+    @staticmethod
+    def _draw_gray(screen, btn):
+        """Vẽ đè màu xám lên một nút bị khóa (Button mặc định khóa ra màu xanh đậm)."""
+        pygame.draw.rect(screen, (58, 60, 76), btn.bottom_rect, border_radius=btn.border_radius)
+        pygame.draw.rect(screen, (78, 81, 98), btn.top_rect, border_radius=btn.border_radius)
+        screen.blit(btn.text_surf_disable, btn.text_surf_disable.get_rect(center=btn.top_rect.center))
+
     # ---------- Nhập tên ----------
     def _boxes(self):
         """Các ô nhập tên của trang names: PVE 1 ô, PVP 2 ô."""
@@ -139,6 +163,18 @@ class Menu:
         name1 = self.names[0].strip() or ("You" if pve else "Player 1")
         name2 = "Computer" if pve else (self.names[1].strip() or "Player 2")
         return name1, name2
+
+    def _name_error(self):
+        """Thông báo lỗi nếu hai tên trùng nhau (không phân biệt hoa thường), ngược lại None."""
+        name1, name2 = self._final_names()
+        if name1.casefold() == name2.casefold():
+            return "Names must be different"
+        return None
+
+    def _next(self):
+        """Sang trang MODE, chỉ khi tên hợp lệ."""
+        if self._name_error() is None:
+            self.go("mode")
 
     def _handle_typing(self, event):
         """Xử lý gõ chữ / chọn ô ở trang names. Trả về True nếu event đã được dùng."""
@@ -163,7 +199,7 @@ class Menu:
                 if self.active < len(boxes) - 1:
                     self.active += 1
                 else:
-                    self.go("mode")
+                    self._next()
                 return True
         return False
 
@@ -175,10 +211,18 @@ class Menu:
             pygame.draw.rect(screen, border, rect, width=3, border_radius=12)
             text = self.names[i]
             img = self._font(28).render(text or hints[i], True, WHITE if text else GRAY)
-            screen.blit(img, img.get_rect(midleft=(rect.x + 14, rect.centery)))
+            shown = min(img.get_width(), rect.width - 28)       # tên dài hơn ô thì chỉ hiện phần cuối
+            area = pygame.Rect(img.get_width() - shown, 0, shown, img.get_height())
+            screen.blit(img, (rect.x + 14, rect.centery - img.get_height() // 2), area)
             if i == self.active and (pygame.time.get_ticks() // 500) % 2 == 0:
-                cx = rect.x + 14 + (img.get_width() if text else 0) + 2
+                cx = rect.x + 14 + (shown if text else 0) + 2
                 pygame.draw.line(screen, WHITE, (cx, rect.y + 12), (cx, rect.bottom - 12), 2)
+        err = self._name_error()
+        self.next_btn.disable = err is not None     # trùng tên thì khóa nút NEXT
+        if err:
+            last = self._boxes()[-1]
+            img = self._font(22).render(err, True, RED)
+            screen.blit(img, img.get_rect(midtop=(self.W // 2, last.bottom + 46)))
 
     def _final_names_hint(self):
         """Chữ gợi ý (tên mặc định) hiện mờ trong ô còn trống."""
@@ -207,15 +251,22 @@ class Menu:
             items.append((sw, lambda: self.set_option(key, sw.is_on)))
 
         if self.page == "start":
-            big(420, "START", GREEN, lambda: self.go("opponent"))
-            big(510, "EXIT", RED, lambda: setattr(self, "exit_requested", True))
+            big(340, "NEW GAME", GREEN, lambda: self.go("opponent"))
+            big(430, "CONTINUE", BLUE if self.can_continue else GRAY, self.request_continue)
+            items[-1][0].disable = not self.can_continue    # xám, không bấm được khi không có trận dở
+            big(520, "SETTINGS", PURPLE, lambda: self.go("settings"))
+            big(610, "EXIT", RED, lambda: setattr(self, "exit_requested", True))
+
+        elif self.page == "settings":
+            switch(173, "sound_on")
 
         elif self.page == "opponent":
             big(280, "PVE - vs Computer", BLUE, lambda: self.pick_opponent("PVE"))
             big(370, "PVP - 2 Players", PINK, lambda: self.pick_opponent("PVP"))
 
         elif self.page == "names":
-            big(520, "NEXT", GREEN, lambda: self.go("mode"))
+            big(520, "NEXT", GREEN, self._next)
+            self.next_btn = items[-1][0]
 
         elif self.page == "mode":
             big(240, "TIC TAC TOE", GREEN, lambda: self.finish("tictactoe", 3, 3))
@@ -244,10 +295,15 @@ class Menu:
         if self.page == "start":
             return [("K-7", (W // 2, 200), 150, "center")]
         labels = [(self.page.upper(), (W // 2, 90), 56, "center")]
+        if self.page == "settings":
+            labels.append(("Sound", (40, 195), 24, "midleft"))
         if self.page == "names":
             rows = [("Your name (X)", 242)] if self.opponent == "PVE" else \
                    [("Player 1 (X)", 202), ("Player 2 (O)", 322)]
             labels += [(t, (W // 2 - 170, y), 24, "midleft") for t, y in rows]
+            note = ("Note: your name must be different from \"Computer\"." if self.opponent == "PVE"
+                    else "Note: the two names must be different.")
+            labels.append((note, (W // 2, self._boxes()[-1].bottom + 16), 20, "midtop"))
         if self.page == "custom":
             rows = [("Board size", 195), ("Win in a row", 265), ("Infinite", 338),
                     ("Block both ends", 408), ("First move", 483)]

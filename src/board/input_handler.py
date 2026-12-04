@@ -43,13 +43,16 @@ class InputHandler:
     def handle_event(self, event):
         b = self.board
 
+        ###################################
+        # Kiểm tra click nút thoát
+        if b.exit_button.is_click(event):
+            b.exit_requested = True
+            return
+        ###################################
+
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            ###################################
-            # Kiểm tra click nút thoát
-            if b.exit_button_rect.collidepoint(event.pos):
-                b.exit_requested = True
+            if b.exit_button.click_area.collidepoint(event.pos):
                 return
-            ###################################
 
             ###################################
             # Kiểm tra click chọn ô cờ — trả cell về cho game.py xử lí

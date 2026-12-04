@@ -8,6 +8,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")
 from config import WIDTH, HEIGHT, FPS
 from src.board.input_handler import InputHandler
 from src.ui.renderer import Renderer
+from src.ui.buttons import Button
 
 
 class Board:
@@ -23,12 +24,13 @@ class Board:
     GOLD_COLOR = (230, 180, 40)
 
     BORDER_PX = 10
-    BOARD_MAX_PX = 650
+    BOARD_MAX_PX = 600
     CAM_SPEED = 400
 
-    def __init__(self, infinite, size):
-        self.infinite = infinite
-        self.size = size
+    def __init__(self, config):
+        self.config = config
+        self.infinite = config.get("infinite", False)
+        self.size = config.get("size", 15)
 
         if self.infinite:
             self.real_cells = 100
@@ -42,7 +44,7 @@ class Board:
         self.cell_size = int(self.BOARD_MAX_PX // self.view_cells)
         self.board_px = int(self.cell_size * self.view_cells)
 
-        self.board_left = (self.WIDTH - self.board_px) // 2
+        self.board_left = self.WIDTH - self.board_px - 40
         self.board_top = (self.HEIGHT - self.board_px) // 2
 
         self.real_left = self.board_left - self.start_col * self.cell_size
@@ -54,7 +56,7 @@ class Board:
         self.renderer = Renderer(self)
 
         self.exit_requested = False
-        self.exit_button_rect = pygame.Rect(self.WIDTH - 55, 15, 40, 40)
+        self.exit_button = Button("< BACK", 110, 44, (16, 16), (96, 108, 200), size_text=24)
 
     def pos_to_cell(self, pos):
         mx, my = pos
@@ -99,6 +101,7 @@ class Board:
 
 def test_board():
     from src.logic.game_logic import GameLogic
+    from src.ui.game_hud import GameHUD
 
     pygame.init()
 
@@ -108,6 +111,11 @@ def test_board():
     clock = pygame.time.Clock()
     board = Board(infinite=True, size=15)
     game_logic = GameLogic(board.real_cells)
+    hud = GameHUD(
+        config={"name1": "abcde", "name2": "qwerty"},
+        board_left=board.board_left,
+        screen_height=Board.HEIGHT
+    )
 
     running = True
 
@@ -125,6 +133,7 @@ def test_board():
 
         board.update(dt)
         board.draw(screen, game_logic.board)
+        hud.draw(screen)
         if board.exit_requested:
             running = False
 
