@@ -20,7 +20,7 @@ class Move_validator:
         self.is_in_bound = False
         return
     def is_cell_empti (self):
-        if self.move_dict[self.pos] == 0:
+        if self.move_dict.get(self.pos, 0) == 0:
             self.is_empti = True
         else:
             self.is_empti = False
