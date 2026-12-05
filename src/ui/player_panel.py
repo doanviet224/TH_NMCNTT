@@ -275,7 +275,14 @@ class PlayerPanel:
         self.live_layer = new_surface(n * LIVE_SS, n * LIVE_SS)
 
     # ---------------- Vẽ mỗi frame ----------------
-    def draw(self, screen):
+    def draw(self, screen, turn_info=None):
+        if turn_info is not None:
+            player, left = turn_info
+            self.current = 0 if player == 1 else 1
+            left = max(0.0, float(left))
+        else:
+            left = self.time_left()
+
         now = pygame.time.get_ticks()
         dt = min(0.1, (now - self.last_frame) / 1000)
         self.last_frame = now
@@ -286,7 +293,6 @@ class PlayerPanel:
             self.level[i] += (target - self.level[i]) * ease
             self._draw_card(screen, i, (self.center_x, self.center_y + offset))
 
-        left = self.time_left()
         goal = self.WARN_COLOR if left <= 2 else self.ACTIVE_COLOR
         self.ring_color = [c + (g - c) * ease for c, g in zip(self.ring_color, goal)]
         self._draw_timer(screen, (self.center_x, self.center_y), left)
