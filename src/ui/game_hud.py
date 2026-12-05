@@ -7,8 +7,9 @@ class GameHUD:
             name1=config.get("name1", "Player 1"),
             name2=config.get("name2", "Player 2"),
             board_left=board_left,
-            screen_height=screen_height
+            screen_height=screen_height,
+            turn_time=config.get("turn_time", 5.0),
         )
 
-    def draw(self, screen):
-        self.player_panel.draw(screen)
+    def draw(self, screen, turn_info=None):
+        self.player_panel.draw(screen, turn_info)
