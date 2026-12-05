@@ -100,6 +100,7 @@ class Board:
 
 
 def test_board():
+    from config import BOARD_SIZE, DEFAULT_WIN
     from src.logic.game_logic import GameLogic
     from src.ui.game_hud import GameHUD
 
@@ -108,11 +109,20 @@ def test_board():
     screen = pygame.display.set_mode((Board.WIDTH, Board.HEIGHT))
     pygame.display.set_caption("Caro - Test Board")
 
+    config = {
+        "name1": "abcde",
+        "name2": "qwerty",
+        "infinite": True,
+        "size": BOARD_SIZE,
+        "win": DEFAULT_WIN,
+        "block_ends": False,
+    }
+
     clock = pygame.time.Clock()
-    board = Board(infinite=True, size=15)
-    game_logic = GameLogic(board.real_cells)
+    board = Board(config)
+    game_logic = GameLogic(config)
     hud = GameHUD(
-        config={"name1": "abcde", "name2": "qwerty"},
+        config=config,
         board_left=board.board_left,
         screen_height=Board.HEIGHT
     )
@@ -132,8 +142,9 @@ def test_board():
                 game_logic.notify_cell_clicked(*cell)
 
         board.update(dt)
+        game_logic.update(dt)
         board.draw(screen, game_logic.board)
-        hud.draw(screen)
+        hud.draw(screen, game_logic.get_turn_info())
         if board.exit_requested:
             running = False
 
