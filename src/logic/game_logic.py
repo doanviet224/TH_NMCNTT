@@ -1,3 +1,5 @@
+import time
+
 from src.logic.win_checker import check_win
 from src.logic.draw_checker import DrawChecker
 
@@ -13,17 +15,16 @@ class GameLogic:
         self.turn_count = 0
         self.win_status = None
         self.turn_time = config.get("turn_time", 5.0)
-        self.time_left = self.turn_time
+        self.turn_start_time = time.monotonic()
         self.draw_checker = DrawChecker(self.size, infinite=self.infinite)
-
-    def update(self, dt):
-        if self.win_status is not None:
-            return
-        self.time_left = max(0.0, self.time_left - dt)
 
     def get_turn_info(self):
         current_player = 2 if self.turn_count % 2 == 1 else 1
-        return current_player, self.time_left
+        if self.win_status is not None:
+            return current_player, 0.0
+        elapsed = time.monotonic() - self.turn_start_time
+        time_left = max(0.0, self.turn_time - elapsed)
+        return current_player, time_left
         
     def notify_cell_clicked(self, row, col):
         print(f"Pressed cell: ({row}, {col})")
@@ -44,7 +45,7 @@ class GameLogic:
         self.turn_count += 1
         player = 1 if self.turn_count % 2 == 1 else 2
         self.board[(row, col)] = player
-        self.time_left = self.turn_time
+        self.turn_start_time = time.monotonic()
 
         if check_win(
             self.board,

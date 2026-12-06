@@ -142,7 +142,6 @@ def test_board():
                 game_logic.notify_cell_clicked(*cell)
 
         board.update(dt)
-        game_logic.update(dt)
         board.draw(screen, game_logic.board)
         hud.draw(screen, game_logic.get_turn_info())
         if board.exit_requested:
