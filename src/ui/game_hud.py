@@ -8,7 +8,7 @@ class GameHUD:
             name2=config.get("name2", "Player 2"),
             board_left=board_left,
             screen_height=screen_height,
-            turn_time=config.get("turn_time", 5.0),
+            turn_time=config.get("turn_time", 60.0),
         )
 
     def draw(self, screen, turn_info=None):

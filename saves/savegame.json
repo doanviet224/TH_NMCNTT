@@ -1,72 +1,37 @@
 {
   "config": {
     "opponent": "PVP",
-    "name1": "Viet",
-    "name2": "Dat",
-    "mode": "custom",
-    "size": null,
+    "name1": "x",
+    "name2": "o",
+    "mode": "classic",
+    "size": 15,
     "win": 5,
     "first": "black",
-    "infinite": true,
+    "infinite": false,
     "block_ends": false
   },
   "board": [
     [
-      17,
-      57,
+      5,
+      4,
       1
     ],
     [
-      19,
-      59,
+      8,
+      6,
       2
     ],
     [
-      20,
-      55,
+      4,
+      8,
       1
     ],
     [
-      15,
-      54,
+      10,
+      8,
       2
-    ],
-    [
-      17,
-      55,
-      1
-    ],
-    [
-      15,
-      55,
-      2
-    ],
-    [
-      17,
-      56,
-      1
-    ],
-    [
-      15,
-      56,
-      2
-    ],
-    [
-      17,
-      58,
-      1
-    ],
-    [
-      15,
-      57,
-      2
-    ],
-    [
-      17,
-      54,
-      1
     ]
   ],
-  "current_turn": 2,
-  "turn_count": 11
+  "current_turn": 1,
+  "turn_count": 4
 }
