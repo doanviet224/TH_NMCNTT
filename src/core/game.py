@@ -189,7 +189,8 @@ class Game:
                 board_data = self.game_logic.board if self.game_logic is not None else None
                 self.board.draw(self.screen, board_data)
             if self.hud is not None:
-                self.hud.draw(self.screen)
+                turn_info = self.game_logic.get_turn_info() if self.game_logic is not None else None
+                self.hud.draw(self.screen, turn_info)
 
         if self.dialog is not None:
             self.dialog.draw(self.screen)
