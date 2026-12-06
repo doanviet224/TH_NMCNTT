@@ -74,6 +74,7 @@ class Game:
                     else:
                         self.continue_game(data)
                 if self.menu.exit_requested:
+                    self.menu.exit_requested = False
                     if self.dialog is None:
                         self.open_exit_game_dialog()
                         continue
