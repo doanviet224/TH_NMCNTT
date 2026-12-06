@@ -13,19 +13,29 @@ class GameLogic:
         self.block_both_ends = config.get("block_ends", False)
         self.board = {}
         self.turn_count = 0
-        self.win_status = None
-        self.turn_time = config.get("turn_time", 5.0)
+        self.win_status = 0
+        self.turn_time = config.get("turn_time", 60.0)
         self.turn_start_time = time.monotonic()
         self.draw_checker = DrawChecker(self.size, infinite=self.infinite)
 
+    def _current_player(self):
+        return 2 if self.turn_count % 2 == 1 else 1
+
     def get_turn_info(self):
-        current_player = 2 if self.turn_count % 2 == 1 else 1
-        if self.win_status is not None:
+        current_player = self._current_player()
+        if self.win_status != 0:
             return current_player, 0.0
         elapsed = time.monotonic() - self.turn_start_time
         time_left = max(0.0, self.turn_time - elapsed)
         return current_player, time_left
-        
+
+    def get_win_status(self):
+        if self.win_status == 0:
+            current_player, time_left = self.get_turn_info()
+            if time_left <= 0:
+                self.win_status = 2 if current_player == 1 else 1
+        return self.win_status
+
     def notify_cell_clicked(self, row, col):
         print(f"Pressed cell: ({row}, {col})")
 
@@ -36,7 +46,7 @@ class GameLogic:
         #     self.board[(row, col)] = player
         # ---------------------------------------------------------
 
-        if self.win_status is not None:
+        if self.get_win_status() != 0:
             return
 
         if not (0 <= row < self.size and 0 <= col < self.size) or (row, col) in self.board:
