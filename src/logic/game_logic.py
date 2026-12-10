@@ -12,9 +12,10 @@ class GameLogic:
         self.win_length = config.get("win", 5)
         self.block_both_ends = config.get("block_ends", False)
         self.board = {}
+        self.redo_stack = []
         self.turn_count = 0
         self.win_status = 0
-        self.turn_time = config.get("turn_time", 60.0)
+        self.turn_time = config.get("turn_time", 10.0)
         self.turn_start_time = time.monotonic()
         self.draw_checker = DrawChecker(self.size, infinite=self.infinite)
 
@@ -55,8 +56,12 @@ class GameLogic:
         self.turn_count += 1
         player = 1 if self.turn_count % 2 == 1 else 2
         self.board[(row, col)] = player
+        self.redo_stack.clear()
         self.turn_start_time = time.monotonic()
 
+        self._check_game_end(row, col, player)
+
+    def _check_game_end(self, row, col, player):
         if check_win(
             self.board,
             row,
@@ -70,3 +75,24 @@ class GameLogic:
 
         if self.draw_checker.is_draw(self.board):
             self.win_status = "draw"
+
+    def undo(self):
+        if not self.board:
+            return False
+        (row, col), player = self.board.popitem()
+        self.turn_count -= 1
+        self.redo_stack.append((row, col, player))
+        self.win_status = 0
+        self.turn_start_time = time.monotonic()
+        return True
+
+    def redo(self):
+        if not self.redo_stack:
+            return False
+        row, col, player = self.redo_stack.pop()
+        self.board[(row, col)] = player
+        self.turn_count += 1
+        self.win_status = 0
+        self.turn_start_time = time.monotonic()
+        self._check_game_end(row, col, player)
+        return True
