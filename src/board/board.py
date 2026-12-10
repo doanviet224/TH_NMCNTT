@@ -45,7 +45,7 @@ class Board:
         self.board_px = int(self.cell_size * self.view_cells)
 
         self.board_left = self.WIDTH - self.board_px - 40
-        self.board_top = (self.HEIGHT - self.board_px) // 2
+        self.board_top = 20+(self.HEIGHT - self.board_px) // 2
 
         self.real_left = self.board_left - self.start_col * self.cell_size
         self.real_top = self.board_top - self.start_row * self.cell_size
@@ -136,6 +136,14 @@ def test_board():
         for event in events:
             if event.type == pygame.QUIT:
                 running = False
+
+            action = hud.handle_event(event)
+            if action == "undo":
+                game_logic.undo()
+                continue
+            if action == "redo":
+                game_logic.redo()
+                continue
 
             cell = board.handle_event(event)
             if cell is not None:
