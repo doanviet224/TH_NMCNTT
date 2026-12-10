@@ -12,20 +12,31 @@ class GameLogic:
         self.win_length = config.get("win", 5)
         self.block_both_ends = config.get("block_ends", False)
         self.board = {}
+        self.redo_stack = []
         self.turn_count = 0
-        self.win_status = None
-        self.turn_time = config.get("turn_time", 5.0)
+        self.win_status = 0
+        self.turn_time = config.get("turn_time", 10.0)
         self.turn_start_time = time.monotonic()
         self.draw_checker = DrawChecker(self.size, infinite=self.infinite)
 
+    def _current_player(self):
+        return 2 if self.turn_count % 2 == 1 else 1
+
     def get_turn_info(self):
-        current_player = 2 if self.turn_count % 2 == 1 else 1
-        if self.win_status is not None:
+        current_player = self._current_player()
+        if self.win_status != 0:
             return current_player, 0.0
         elapsed = time.monotonic() - self.turn_start_time
         time_left = max(0.0, self.turn_time - elapsed)
         return current_player, time_left
-        
+
+    def get_win_status(self):
+        if self.win_status == 0:
+            current_player, time_left = self.get_turn_info()
+            if time_left <= 0:
+                self.win_status = 2 if current_player == 1 else 1
+        return self.win_status
+
     def notify_cell_clicked(self, row, col):
         print(f"Pressed cell: ({row}, {col})")
 
@@ -36,7 +47,7 @@ class GameLogic:
         #     self.board[(row, col)] = player
         # ---------------------------------------------------------
 
-        if self.win_status is not None:
+        if self.get_win_status() != 0:
             return
 
         if not (0 <= row < self.size and 0 <= col < self.size) or (row, col) in self.board:
@@ -45,8 +56,12 @@ class GameLogic:
         self.turn_count += 1
         player = 1 if self.turn_count % 2 == 1 else 2
         self.board[(row, col)] = player
+        self.redo_stack.clear()
         self.turn_start_time = time.monotonic()
 
+        self._check_game_end(row, col, player)
+
+    def _check_game_end(self, row, col, player):
         if check_win(
             self.board,
             row,
@@ -60,3 +75,24 @@ class GameLogic:
 
         if self.draw_checker.is_draw(self.board):
             self.win_status = "draw"
+
+    def undo(self):
+        if not self.board:
+            return False
+        (row, col), player = self.board.popitem()
+        self.turn_count -= 1
+        self.redo_stack.append((row, col, player))
+        self.win_status = 0
+        self.turn_start_time = time.monotonic()
+        return True
+
+    def redo(self):
+        if not self.redo_stack:
+            return False
+        row, col, player = self.redo_stack.pop()
+        self.board[(row, col)] = player
+        self.turn_count += 1
+        self.win_status = 0
+        self.turn_start_time = time.monotonic()
+        self._check_game_end(row, col, player)
+        return True
