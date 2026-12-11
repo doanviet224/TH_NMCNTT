@@ -1,0 +1,42 @@
+[
+  {
+    "timestamp": "2026-12-11 22:42:56",
+    "opponent": "PVP",
+    "mode": "tictactoe",
+    "player1": "Player 1",
+    "player2": "Player 2",
+    "winner": "Player 1",
+    "result": "player1_win",
+    "turns": 7
+  },
+  {
+    "timestamp": "2026-12-11 22:43:06",
+    "opponent": "PVP",
+    "mode": "tictactoe",
+    "player1": "Player 1",
+    "player2": "Player 2",
+    "winner": "Player 1",
+    "result": "player1_win",
+    "turns": 5
+  },
+  {
+    "timestamp": "2026-12-11 22:43:20",
+    "opponent": "PVP",
+    "mode": "classic",
+    "player1": "Player 1",
+    "player2": "Player 2",
+    "winner": "Player 1",
+    "result": "player1_win",
+    "turns": 11
+  },
+  {
+    "timestamp": "2026-12-11 22:43:43",
+    "opponent": "PVE",
+    "mode": "tictactoe",
+    "player1": "You",
+    "player2": "Computer",
+    "winner": "You",
+    "result": "player1_win",
+    "turns": 7
+  }
+]

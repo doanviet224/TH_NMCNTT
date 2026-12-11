@@ -143,6 +143,9 @@ class Renderer:
     def draw_exit_button(self, screen):
         self.board.exit_button.draw(screen)
 
+    def draw_pause_button(self, screen):
+        self.board.pause_button.draw(screen)
+
     # ---------- Vẽ quân cờ ----------
     def draw_XO(self, screen, board_data):
         b = self.board
@@ -196,6 +199,7 @@ class Renderer:
         # self.draw_mouse_pos(screen)
         # self.draw_cell_info(screen)
         self.draw_exit_button(screen)
+        self.draw_pause_button(screen)
 
         if board_data is not None:
             self.draw_XO(screen, board_data)

@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pygame
 
 try:
@@ -13,21 +15,33 @@ SIZE_MIN, SIZE_MAX, WIN_MIN = 4, 25, 3
 BACK = {"opponent": "start", "names": "opponent", "mode": "names", "custom": "mode",
         "settings": "start"}
 NAME_MAX = 50   # số ký tự tối đa của tên
-CLICK_SOUND = "game-start-sound-effect.mp3"   # âm thanh click lấy từ buttons.py
+_ROOT_DIR = Path(__file__).resolve().parents[2]
+_DEFAULT_CLICK = _ROOT_DIR / "assets" / "sounds" / "click.wav"
+CLICK_SOUND = str(_DEFAULT_CLICK if _DEFAULT_CLICK.is_file()
+                  else Path(__file__).resolve().parent / "game-start-sound-effect.mp3")
 
 
 class Menu:
     """Chuyển trang, lưu lựa chọn của player, đưa cấu hình cho game.py qua get_config()."""
 
-    def __init__(self, screen, can_continue=False):
+    def __init__(self, screen, can_continue=False, sound_manager=None, settings=None, on_settings_change=None):
         self.W = screen.get_width()
         self.exit_requested = False
         self.continue_requested = False     # True khi người chơi bấm CONTINUE
         self.can_continue = can_continue    # có trận đang dở để chơi tiếp không
-        self.sound_on = True                # cài đặt âm thanh (trang SETTINGS)
+        self.sound_manager = sound_manager
+        self.on_settings_change = on_settings_change
+
+        settings = settings or {}
+        self.sound_on = bool(settings.get("sound_on", True))
+        self.sfx_volume = float(settings.get("sfx_volume", 0.5))
+        self.music_on = bool(settings.get("music_on", True))
+        self.music_volume = float(settings.get("music_volume", 0.3))
+
         self._config = None
         self._fonts = {}
-        self.click_sound = self._load_sound(CLICK_SOUND)
+        self.click_sound = (sound_manager.get_sound("click") if sound_manager is not None
+                            else self._load_sound(CLICK_SOUND))
 
         # lựa chọn của player
         self.opponent, self.size, self.win = "PVE", 10, 5
@@ -107,16 +121,48 @@ class Menu:
             if self.infinite:
                 return
             self.size = max(SIZE_MIN, min(SIZE_MAX, self.size + delta))
+        elif key in ("sfx_volume", "music_volume"):
+            cur = getattr(self, key)
+            new_val = round(max(0.0, min(1.0, cur + delta * 0.1)), 2)
+            setattr(self, key, new_val)
+            self._notify_settings_change()
+            return
         else:
             self.win += delta
         self._clamp()
 
     def set_option(self, key, value):
         setattr(self, key, value)
-        if key == "sound_on" and self.click_sound:
-            self.click_sound.set_volume(0.5 if value else 0)
+        if key in ("sound_on", "music_on"):
+            self._notify_settings_change()
         self._clamp()
         self._sync()
+
+    def get_audio_settings(self):
+        return {
+            "sound_on": self.sound_on,
+            "sfx_volume": self.sfx_volume,
+            "music_on": self.music_on,
+            "music_volume": self.music_volume,
+        }
+
+    def sync_audio_settings(self, settings):
+        """Đồng bộ lại UI settings khi thay đổi từ PauseMenu."""
+        self.sound_on = bool(settings.get("sound_on", self.sound_on))
+        self.sfx_volume = float(settings.get("sfx_volume", self.sfx_volume))
+        self.music_on = bool(settings.get("music_on", self.music_on))
+        self.music_volume = float(settings.get("music_volume", self.music_volume))
+        if self.page == "settings":
+            self._build()
+
+    def _notify_settings_change(self):
+        settings = self.get_audio_settings()
+        if self.sound_manager is not None:
+            self.sound_manager.apply_settings(settings)
+        elif self.click_sound:
+            self.click_sound.set_volume(self.sfx_volume if self.sound_on else 0)
+        if self.on_settings_change is not None:
+            self.on_settings_change(settings)
 
     def play_custom(self):
         self.finish("custom", None if self.infinite else self.size, self.win)
@@ -259,6 +305,9 @@ class Menu:
 
         elif self.page == "settings":
             switch(173, "sound_on")
+            step(240, "sfx_volume")
+            switch(316, "music_on")
+            step(383, "music_volume")
 
         elif self.page == "opponent":
             big(280, "PVE - vs Computer", BLUE, lambda: self.pick_opponent("PVE"))
@@ -296,7 +345,11 @@ class Menu:
             return [("K-7", (W // 2, 200), 150, "center")]
         labels = [(self.page.upper(), (W // 2, 90), 56, "center")]
         if self.page == "settings":
-            labels.append(("Sound", (40, 195), 24, "midleft"))
+            rows = [("Sound Effects", 195), ("SFX Volume", 265),
+                    ("Background Music", 338), ("Music Volume", 408)]
+            labels += [(name, (40, y), 24, "midleft") for name, y in rows]
+            labels += [(f"{round(self.sfx_volume * 100)}%", (W - 120, 265), 28, "center"),
+                       (f"{round(self.music_volume * 100)}%", (W - 120, 408), 28, "center")]
         if self.page == "names":
             rows = [("Your name (X)", 242)] if self.opponent == "PVE" else \
                    [("Player 1 (X)", 202), ("Player 2 (O)", 322)]

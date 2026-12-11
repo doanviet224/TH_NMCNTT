@@ -1,0 +1,22 @@
+{
+  "Player 1": {
+    "wins": 3,
+    "losses": 0,
+    "draws": 0
+  },
+  "Player 2": {
+    "wins": 0,
+    "losses": 3,
+    "draws": 0
+  },
+  "You": {
+    "wins": 1,
+    "losses": 0,
+    "draws": 0
+  },
+  "Computer": {
+    "wins": 0,
+    "losses": 1,
+    "draws": 0
+  }
+}
