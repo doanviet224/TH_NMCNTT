@@ -11,14 +11,24 @@ from src.logic.game_logic import GameLogic
 from src.ui.game_over import GameOverDialog
 
 from src.data.save_manager import SaveManager
+from src.data.settings_manager import SettingsManager
+from src.data.history_manager import HistoryManager
+from src.audio.sound_manager import SoundManager
 from src.ui.game_hud import GameHUD
+from src.ui.pause_menu import PauseMenu
 
 
 class Game:
     def __init__(self):
         pygame.init()
         
-        self.save_manager = SaveManager() 
+        self.save_manager = SaveManager()
+        self.settings_manager = SettingsManager()
+        self.settings = self.settings_manager.load_settings()
+        self.sound_manager = SoundManager(self.settings)
+        self.sound_manager.start_bgm()
+        self.history_manager = HistoryManager()
+
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
         pygame.display.set_caption(WINDOW_TITLE)
 
@@ -26,13 +36,21 @@ class Game:
         self.running = True
         self.state = MENU
 
-        self.menu = Menu(self.screen, can_continue=self.save_manager.has_save())
+        self.menu = Menu(
+            self.screen,
+            can_continue=self.save_manager.has_save(),
+            sound_manager=self.sound_manager,
+            settings=self.settings,
+            on_settings_change=self.on_settings_change,
+        )
         self.board = None
         self.match_config = None
         self.game_logic = None
         self.dialog = None
         self.dialog_action = None
         self.game_over_dialog = None
+        self.pause_menu = None
+        self.match_recorded = False
 
         self.hud = None
     # ---------------- EVENTS ----------------
@@ -52,8 +70,10 @@ class Game:
                     self.dialog = None
                     self.dialog_action = None
                     
-                    if self.state == PLAYING:
-                        if len(self.game_logic.board) > 0:
+                    if self.state in (PLAYING, PAUSED):
+                        if (self.game_logic is not None
+                                and len(self.game_logic.board) > 0
+                                and self.game_logic.get_win_status() == 0):
                             self.save_current_game()
                     if action == "quit":
                         self.running = False
@@ -86,6 +106,9 @@ class Game:
                     if event.key == pygame.K_ESCAPE:
                         self.open_exit_match_dialog()
                         continue
+                    if event.key == pygame.K_p:
+                        self.open_pause_menu()
+                        continue
 
                 if self.board is not None:
                     cell = self.board.handle_event(event)
@@ -94,25 +117,39 @@ class Game:
                         self.board.exit_requested = False
                         self.open_exit_match_dialog()
                         continue
+                    if self.board.pause_requested:
+                        self.board.pause_requested = False
+                        self.open_pause_menu()
+                        continue
                     if cell is not None:
+                        prev_count = len(self.game_logic.board)
                         self.game_logic.notify_cell_clicked(*cell)
+                        if len(self.game_logic.board) > prev_count:
+                            self.sound_manager.play("place")
                         if self.game_logic.get_win_status() != 0:
                             self.save_manager.delete_save()
                             self.open_game_over_dialog()
                             break
-                
 
                     if self.hud is not None:
                         action = self.hud.handle_event(event)
                         if action == "undo" and self.game_logic is not None:
-                            self.game_logic.undo()
+                            if self.game_logic.undo():
+                                self.sound_manager.play("click")
                             continue
                         if action == "redo" and self.game_logic is not None:
-                            self.game_logic.redo()
+                            if self.game_logic.redo():
+                                self.sound_manager.play("click")
                             continue
 
             elif self.state == PAUSED:
-                pass
+                if self.pause_menu is not None:
+                    self.pause_menu.handle_event(event)
+                    if self.pause_menu.result == "resume":
+                        self.close_pause_menu()
+                    elif self.pause_menu.result == "exit":
+                        self.pause_menu = None
+                        self.open_exit_match_dialog()
 
             elif self.state == GAME_OVER:
                 if self.game_over_dialog is not None:
@@ -141,8 +178,11 @@ class Game:
     def start_game(self, config):
         self.match_config = config
         self.game_over_dialog = None
+        self.pause_menu = None
+        self.match_recorded = False
 
         self.board = Board(config)
+        self._attach_board_sounds()
         self.game_logic = GameLogic(config)
         self.hud = GameHUD(config, self.board.board_left, HEIGHT)
 
@@ -150,7 +190,12 @@ class Game:
 
     def continue_game(self, data):
         self.match_config = data["config"]
+        self.game_over_dialog = None
+        self.pause_menu = None
+        self.match_recorded = False
+
         self.board = Board(data["config"])
+        self._attach_board_sounds()
         self.game_logic = GameLogic(data["config"])
         
         self.game_logic.board = data["board"]
@@ -158,17 +203,62 @@ class Game:
         self.state = PLAYING
         self.hud = GameHUD(data["config"], self.board.board_left, HEIGHT)
         self.menu.continue_requested = False
-        
+
+    def _attach_board_sounds(self):
+        if self.board is None:
+            return
+        click_snd = self.sound_manager.get_sound("click")
+        self.board.exit_button.sound = click_snd
+        self.board.pause_button.sound = click_snd
+
+    def _play_end_sound(self, win_status):
+        if win_status == "draw":
+            self.sound_manager.play("draw")
+        elif self.match_config and self.match_config.get("opponent") == "PVE" and win_status == 2:
+            self.sound_manager.play("lose")
+        else:
+            self.sound_manager.play("win")
+
+    def on_settings_change(self, new_settings):
+        self.settings = self.settings_manager.save_settings(new_settings)
+        self.sound_manager.apply_settings(self.settings)
+
+    def on_pause_audio_change(self, key, value):
+        self.settings[key] = value
+        self.settings = self.settings_manager.save_settings(self.settings)
+        self.sound_manager.apply_settings(self.settings)
+        self.menu.sync_audio_settings(self.settings)
+
+    def open_pause_menu(self):
+        if self.board is not None:
+            self.board.dragging = False
+        if self.game_logic is not None:
+            self.game_logic.pause_timer()
+        self.pause_menu = PauseMenu(
+            self.screen.get_size(),
+            sound_on=self.settings["sound_on"],
+            music_on=self.settings["music_on"],
+            sound=self.sound_manager.get_sound("click"),
+            on_audio_change=self.on_pause_audio_change,
+        )
+        self.state = PAUSED
+
+    def close_pause_menu(self):
+        self.pause_menu = None
+        if self.game_logic is not None:
+            self.game_logic.resume_timer()
+        self.state = PLAYING
+
     def open_exit_match_dialog(self):
         if self.board is not None:
             self.board.dragging = False
-        self.dialog = ExitMatchDialog(self.screen.get_size(), sound=self.menu.click_sound)
+        self.dialog = ExitMatchDialog(self.screen.get_size(), sound=self.sound_manager.get_sound("click"))
         self.dialog_action = "menu"
         
     def open_exit_game_dialog(self):
         if self.board is not None:
             self.board.dragging = False
-        self.dialog = ExitGameDialog(self.screen.get_size(), sound=self.menu.click_sound)
+        self.dialog = ExitGameDialog(self.screen.get_size(), sound=self.sound_manager.get_sound("click"))
         self.dialog_action = "quit"
 
     def back_to_menu(self):
@@ -178,6 +268,8 @@ class Game:
         self.dialog = None
         self.dialog_action = None
         self.game_over_dialog = None
+        self.pause_menu = None
+        self.match_recorded = False
 
         self.menu.reset()
         self.menu.set_can_continue(self.save_manager.has_save())
@@ -225,6 +317,15 @@ class Game:
     def open_game_over_dialog(self):
         if self.board is not None:
             self.board.dragging = False
+        win_status = self.game_logic.get_win_status() if self.game_logic is not None else 0
+        if win_status != 0 and not self.match_recorded:
+            self.match_recorded = True
+            self.history_manager.record_match(
+                self.match_config,
+                win_status,
+                self.game_logic.turn_count,
+            )
+            self._play_end_sound(win_status)
         winner = self._get_winner_name()
         is_draw = self.game_logic is not None and self.game_logic.is_draw()
         moves = self.game_logic.turn_count if self.game_logic is not None else 0
@@ -232,7 +333,7 @@ class Game:
             self.screen.get_size(),
             winner=winner,
             moves=moves,
-            sound=self.menu.click_sound,
+            sound=self.sound_manager.get_sound("click"),
             is_draw=is_draw,
         )
         self.state = GAME_OVER
@@ -252,14 +353,17 @@ class Game:
         if self.state == MENU:
             self.menu.draw(self.screen)
 
-        elif self.state in (PLAYING, GAME_OVER):
+        elif self.state in (PLAYING, PAUSED, GAME_OVER):
             if self.board is not None:
                 board_data = self.game_logic.board if self.game_logic is not None else None
                 self.board.draw(self.screen, board_data)
-                
+
             if self.hud is not None:
                 turn_info = self.game_logic.get_turn_info() if self.game_logic is not None else None
                 self.hud.draw(self.screen, turn_info)
+
+            if self.state == PAUSED and self.pause_menu is not None:
+                self.pause_menu.draw(self.screen)
 
             if self.state == GAME_OVER and self.game_over_dialog is not None:
                 self.game_over_dialog.draw(self.screen)

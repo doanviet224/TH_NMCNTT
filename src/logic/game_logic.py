@@ -17,7 +17,17 @@ class GameLogic:
         self.win_status = 0
         self.turn_time = config.get("turn_time", 10.0)
         self.turn_start_time = time.monotonic()
+        self._paused_at = None
         self.draw_checker = DrawChecker(self.size, infinite=self.infinite)
+
+    def pause_timer(self):
+        if self._paused_at is None:
+            self._paused_at = time.monotonic()
+
+    def resume_timer(self):
+        if self._paused_at is not None:
+            self.turn_start_time += time.monotonic() - self._paused_at
+            self._paused_at = None
 
     def _current_player(self):
         return 2 if self.turn_count % 2 == 1 else 1
@@ -26,7 +36,8 @@ class GameLogic:
         current_player = self._current_player()
         if self.win_status != 0:
             return current_player, 0.0
-        elapsed = time.monotonic() - self.turn_start_time
+        now = self._paused_at if self._paused_at is not None else time.monotonic()
+        elapsed = now - self.turn_start_time
         time_left = max(0.0, self.turn_time - elapsed)
         return current_player, time_left
 

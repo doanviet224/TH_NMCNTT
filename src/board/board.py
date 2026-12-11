@@ -57,6 +57,8 @@ class Board:
 
         self.exit_requested = False
         self.exit_button = Button("< BACK", 110, 44, (16, 16), (96, 108, 200), size_text=24)
+        self.pause_requested = False
+        self.pause_button = Button("PAUSE", 110, 44, (140, 16), (255, 150, 46), size_text=24)
 
     def pos_to_cell(self, pos):
         mx, my = pos
