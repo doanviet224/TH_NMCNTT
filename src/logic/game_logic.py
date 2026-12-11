@@ -68,6 +68,7 @@ class GameLogic:
             col,
             player,
             block_both_ends=self.block_both_ends,
+            win_length = self.win_length,
             size=self.size
         ):
             self.win_status = player
