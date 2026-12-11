@@ -8,16 +8,16 @@ class DrawChecker:
         if board is None or self.size is None or self.size <= 0:
             return 0
 
-            if isinstance(board, dict):
-                return sum (
-                    1
-                    for pos, val in board.items()
-                    if val != 0
-                    and isinstance(pos, tuple)
-                    and len(pos) == 2
-                    and 0 <= pos[0] < self.size
-                    and 0 <= pos[1] < self.size
-                )
+        if isinstance(board, dict):
+            return sum (
+                1
+                for pos, val in board.items()
+                if val != 0
+                and isinstance(pos, tuple)
+                and len(pos) == 2
+                and 0 <= pos[0] < self.size
+                and 0 <= pos[1] < self.size
+            )
         
         if isinstance(board, (list, tuple)):
             if not board:
