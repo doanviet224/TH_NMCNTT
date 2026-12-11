@@ -76,6 +76,32 @@ class GameLogic:
 
         if self.draw_checker.is_draw(self.board):
             self.win_status = "draw"
+    
+    def is_draw(self):
+        return self.win_status == "draw"
+
+    def sync_end_state(self):
+        """Re-evaluate winning state when continuing from save"""
+        if self.win_status != 0:
+            return self.win_status
+
+        for (row, col), player in self.board.items():
+            if player != 0 and check_win(
+                self.board,
+                row,
+                col,
+                player,
+                block_both_ends=self.block_both_ends,
+                win_length=self.win_length,
+                size=self.size,
+            ):
+                self.win_status = player
+                return self.win_status
+
+        if self.draw_checker.is_draw(self.board):
+            self.win_status = "draw"
+
+        return self.win_status
 
     def undo(self):
         if not self.board:

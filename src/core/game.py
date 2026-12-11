@@ -8,6 +8,7 @@ from src.ui.dialogs import ExitGameDialog, ExitMatchDialog
 from src.board.board import Board
 from src.ui.renderer import Renderer
 from src.logic.game_logic import GameLogic
+from src.ui.game_over import GameOverDialog
 
 from src.data.save_manager import SaveManager
 from src.ui.game_hud import GameHUD
@@ -31,6 +32,7 @@ class Game:
         self.game_logic = None
         self.dialog = None
         self.dialog_action = None
+        self.game_over_dialog = None
 
         self.hud = None
     # ---------------- EVENTS ----------------
@@ -94,8 +96,10 @@ class Game:
                         continue
                     if cell is not None:
                         self.game_logic.notify_cell_clicked(*cell)
-                        if self.game_logic.win_status is not None:
+                        if self.game_logic.get_win_status() != 0:
                             self.save_manager.delete_save()
+                            self.open_game_over_dialog()
+                            break
                 
 
                     if self.hud is not None:
@@ -111,8 +115,19 @@ class Game:
                 pass
 
             elif self.state == GAME_OVER:
-                self.save_manager.delete_save()
-                pass
+                if self.game_over_dialog is not None:
+                    self.game_over_dialog.handle_event(event)
+                    if self.game_over_dialog.result == "replay":
+                        self.replay_game()
+                        break
+                    elif self.game_over_dialog.result == "menu":
+                        self.back_to_menu()
+                        break
+                    elif self.game_over_dialog.result == "exit":
+                        self.game_over_dialog.result = None
+                        if self.dialog is None:
+                            self.open_exit_game_dialog()
+                            continue
 
         # Kiểm tra xem người chơi đã nhấn PLAY chưa
         if self.state == MENU:
@@ -125,6 +140,7 @@ class Game:
 
     def start_game(self, config):
         self.match_config = config
+        self.game_over_dialog = None
 
         self.board = Board(config)
         self.game_logic = GameLogic(config)
@@ -161,6 +177,7 @@ class Game:
         self.game_logic = None
         self.dialog = None
         self.dialog_action = None
+        self.game_over_dialog = None
 
         self.menu.reset()
         self.menu.set_can_continue(self.save_manager.has_save())
@@ -177,6 +194,9 @@ class Game:
         elif self.state == PLAYING:
             if self.board is not None and self.dialog is None:
                 self.board.update(dt)
+            if self.game_logic is not None and self.game_logic.get_win_status() != 0:
+                self.save_manager.delete_save()
+                self.open_game_over_dialog()
     def save_current_game(self):
         if self.game_logic is None:
             print("chua co van dau")
@@ -189,19 +209,60 @@ class Game:
             "turn_count": len(self.game_logic.board),         
         }
         self.save_manager.save_game(schema)
+
+
+    
+    def _get_winner_name(self):
+        if self.game_logic is None or self.match_config is None:
+            return None
+        win_status = self.game_logic.get_win_status()
+        if win_status == 1:
+            return self.match_config.get("name1", "Player 1")
+        if win_status == 2:
+            return self.match_config.get("name2", "Player 2")
+        return None
+
+    def open_game_over_dialog(self):
+        if self.board is not None:
+            self.board.dragging = False
+        winner = self._get_winner_name()
+        is_draw = self.game_logic is not None and self.game_logic.is_draw()
+        moves = self.game_logic.turn_count if self.game_logic is not None else 0
+        self.game_over_dialog = GameOverDialog(
+            self.screen.get_size(),
+            winner=winner,
+            moves=moves,
+            sound=self.menu.click_sound,
+            is_draw=is_draw,
+        )
+        self.state = GAME_OVER
+
+    def replay_game(self):
+        if self.match_config is None:
+            self.back_to_menu()
+            return
+        config = dict(self.match_config)
+        self.game_over_dialog = None
+        self.dialog = None
+        self.dialog_action = None
+        self.start_game(config)
     # ---------------- DRAW ----------------
 
     def draw(self):
         if self.state == MENU:
             self.menu.draw(self.screen)
 
-        elif self.state == PLAYING:
+        elif self.state in (PLAYING, GAME_OVER):
             if self.board is not None:
                 board_data = self.game_logic.board if self.game_logic is not None else None
                 self.board.draw(self.screen, board_data)
+                
             if self.hud is not None:
                 turn_info = self.game_logic.get_turn_info() if self.game_logic is not None else None
                 self.hud.draw(self.screen, turn_info)
+
+            if self.state == GAME_OVER and self.game_over_dialog is not None:
+                self.game_over_dialog.draw(self.screen)
 
         if self.dialog is not None:
             self.dialog.draw(self.screen)
