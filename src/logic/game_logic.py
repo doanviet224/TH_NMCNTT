@@ -15,7 +15,7 @@ class GameLogic:
         self.redo_stack = []
         self.turn_count = 0
         self.win_status = 0
-        self.turn_time = config.get("turn_time", 10.0)
+        self.turn_time = config.get("turn_time", 30.0)
         self.turn_start_time = time.monotonic()
         self._paused_at = None
         self.draw_checker = DrawChecker(self.size, infinite=self.infinite)
@@ -34,6 +34,8 @@ class GameLogic:
 
     def get_turn_info(self):
         current_player = self._current_player()
+        if self.turn_time is None:
+            return current_player, None
         if self.win_status != 0:
             return current_player, 0.0
         now = self._paused_at if self._paused_at is not None else time.monotonic()
@@ -42,9 +44,9 @@ class GameLogic:
         return current_player, time_left
 
     def get_win_status(self):
-        if self.win_status == 0:
+        if self.win_status == 0 and self.turn_time is not None:
             current_player, time_left = self.get_turn_info()
-            if time_left <= 0:
+            if time_left is not None and time_left <= 0:
                 self.win_status = 2 if current_player == 1 else 1
         return self.win_status
 

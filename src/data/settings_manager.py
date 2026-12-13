@@ -2,19 +2,41 @@ import json
 from pathlib import Path
 
 SETTINGS_PATH = Path(__file__).resolve().parents[2] / "saves" / "settings.json"
+VALID_TURN_TIMES = (30, 60, 90, 120, None)
 DEFAULT_SETTINGS = {
     "sound_on": True,
     "sfx_volume": 0.5,
     "music_on": True,
     "music_volume": 0.3,
+    "turn_time": 30,
 }
 
 
 class SettingsManager:
-    """Đọc và lưu cài đặt âm thanh vào saves/settings.json an toàn."""
+    """Đọc và lưu cài đặt vào saves/settings.json an toàn."""
 
     def __init__(self, path=SETTINGS_PATH):
         self.path = Path(path)
+
+    @staticmethod
+    def _normalize_turn_time(raw):
+        if "turn_time" not in raw:
+            return DEFAULT_SETTINGS["turn_time"]
+        val = raw["turn_time"]
+        if val is None:
+            return None
+        if isinstance(val, str):
+            cleaned = val.strip().lower()
+            if cleaned == "none":
+                return None
+            val = cleaned.rstrip("s")
+        if isinstance(val, bool):
+            return DEFAULT_SETTINGS["turn_time"]
+        try:
+            num = int(float(val))
+            return num if num in (30, 60, 90, 120) else DEFAULT_SETTINGS["turn_time"]
+        except (TypeError, ValueError):
+            return DEFAULT_SETTINGS["turn_time"]
 
     @staticmethod
     def _normalize(raw):
@@ -33,6 +55,7 @@ class SettingsManager:
             "sfx_volume": clamp_vol(raw.get("sfx_volume"), DEFAULT_SETTINGS["sfx_volume"]),
             "music_on": bool(raw.get("music_on", DEFAULT_SETTINGS["music_on"])),
             "music_volume": clamp_vol(raw.get("music_volume"), DEFAULT_SETTINGS["music_volume"]),
+            "turn_time": SettingsManager._normalize_turn_time(raw),
         }
 
     def load_settings(self):

@@ -369,6 +369,8 @@ class PlayerPanel:
         self.reset_timer()
 
     def time_left(self):
+        if self.turn_time is None:
+            return None
         elapsed = (pygame.time.get_ticks() - self.start_ticks) / 1000
         if self.loop:
             elapsed %= self.turn_time
@@ -376,7 +378,8 @@ class PlayerPanel:
 
     def is_time_up(self):
         # chỉ có ý nghĩa khi loop=False
-        return self.time_left() <= 0
+        left = self.time_left()
+        return left is not None and left <= 0
 
     # ---------------- Dựng sẵn hình tĩnh (chỉ chạy 1 lần) ----------------
     def _build_cards(self):
@@ -386,6 +389,7 @@ class PlayerPanel:
         body = rect_mask(self.card_w, self.CARD_H, radius)
         border = rect_mask(self.card_w, self.CARD_H, radius, border=1.5)
         track = rect_mask(self.card_w, self.CARD_H, radius, border=self.BORDER)
+        self.active_border = track
         avatar = (self.PAD + 46, size[1] // 2)
         # hình trắng, tô màu mỗi frame theo thời gian còn lại
         self.avatar_ring = circle_mask(30, border=3)
@@ -478,7 +482,7 @@ class PlayerPanel:
         if turn_info is not None:
             player, left = turn_info
             self.current = 0 if player == 1 else 1
-            left = max(0.0, float(left))
+            left = None if left is None else max(0.0, float(left))
         else:
             left = self.time_left()
 
@@ -487,7 +491,10 @@ class PlayerPanel:
         self.last_frame = now
         ease = 1 - math.exp(-dt * 12)
 
-        goal = self._time_color(left / self.turn_time)
+        if self.turn_time is None or left is None:
+            goal = self.ACTIVE_COLOR
+        else:
+            goal = self._time_color(left / self.turn_time)
         self.ring_color = [c + (g - c) * ease for c, g in zip(self.ring_color, goal)]
         color = tuple(int(c + 0.5) for c in self.ring_color)
 
@@ -497,8 +504,14 @@ class PlayerPanel:
             center = (self.center_x, self.center_y + offset)
             self._draw_card(screen, i, center, color)
             if i == self.current:
-                self._draw_timer_border(screen, center, left, color, self.level[i])
-                self._draw_sparks(screen, center, color, dt)
+                if self.turn_time is None or left is None:
+                    self.heads = []
+                    self.sparks.clear()
+                    border = tint(self.active_border, (*color, int(255 * self.level[i])))
+                    stamp(screen, border, center)
+                else:
+                    self._draw_timer_border(screen, center, left, color, self.level[i])
+                    self._draw_sparks(screen, center, color, dt)
 
         self.undo_button.draw(screen, dt)
         self.redo_button.draw(screen, dt)

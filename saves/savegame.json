@@ -1,0 +1,43 @@
+{
+  "config": {
+    "opponent": "PVP",
+    "name1": "Player 1",
+    "name2": "Player 2",
+    "mode": "classic",
+    "size": 15,
+    "win": 5,
+    "first": "black",
+    "infinite": false,
+    "block_ends": false,
+    "turn_time": 60
+  },
+  "board": [
+    [
+      5,
+      5,
+      1
+    ],
+    [
+      2,
+      10,
+      2
+    ],
+    [
+      5,
+      11,
+      1
+    ],
+    [
+      2,
+      7,
+      2
+    ],
+    [
+      4,
+      8,
+      1
+    ]
+  ],
+  "current_turn": 2,
+  "turn_count": 5
+}

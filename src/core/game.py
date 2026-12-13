@@ -176,6 +176,9 @@ class Game:
     # ---------------- GAME CONTROL ----------------
 
     def start_game(self, config):
+        config = dict(config)
+        if "turn_time" not in config:
+            config["turn_time"] = self.settings.get("turn_time", 30)
         self.match_config = config
         self.game_over_dialog = None
         self.pause_menu = None
@@ -189,19 +192,22 @@ class Game:
         self.state = PLAYING
 
     def continue_game(self, data):
-        self.match_config = data["config"]
+        config = dict(data["config"])
+        if "turn_time" not in config:
+            config["turn_time"] = self.settings.get("turn_time", 30)
+        self.match_config = config
         self.game_over_dialog = None
         self.pause_menu = None
         self.match_recorded = False
 
-        self.board = Board(data["config"])
+        self.board = Board(config)
         self._attach_board_sounds()
-        self.game_logic = GameLogic(data["config"])
+        self.game_logic = GameLogic(config)
         
         self.game_logic.board = data["board"]
         self.game_logic.turn_count = data["turn_count"]
         self.state = PLAYING
-        self.hud = GameHUD(data["config"], self.board.board_left, HEIGHT)
+        self.hud = GameHUD(config, self.board.board_left, HEIGHT)
         self.menu.continue_requested = False
 
     def _attach_board_sounds(self):

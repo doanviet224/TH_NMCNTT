@@ -12,6 +12,7 @@ GREEN, BLUE, PINK, PURPLE = (84, 205, 92), (72, 122, 246), (246, 106, 180), (160
 RED, GRAY, ORANGE = (240, 74, 86), (96, 108, 200), (255, 150, 46)
 
 SIZE_MIN, SIZE_MAX, WIN_MIN = 4, 25, 3
+TIMER_OPTIONS = (30, 60, 90, 120, None)
 BACK = {"opponent": "start", "names": "opponent", "mode": "names", "custom": "mode",
         "settings": "start"}
 NAME_MAX = 50   # số ký tự tối đa của tên
@@ -37,6 +38,8 @@ class Menu:
         self.sfx_volume = float(settings.get("sfx_volume", 0.5))
         self.music_on = bool(settings.get("music_on", True))
         self.music_volume = float(settings.get("music_volume", 0.3))
+        raw_turn_time = settings["turn_time"] if "turn_time" in settings else 30
+        self.turn_time = raw_turn_time if raw_turn_time in TIMER_OPTIONS else 30
 
         self._config = None
         self._fonts = {}
@@ -114,7 +117,8 @@ class Menu:
         name1, name2 = self._final_names()
         self._config = {"opponent": self.opponent, "name1": name1, "name2": name2, "mode": mode, "size": size, "win": win,
                         "first": self.first, "infinite": self.infinite and mode == "custom",
-                        "block_ends": self.block_ends and mode == "custom"}
+                        "block_ends": self.block_ends and mode == "custom",
+                        "turn_time": self.turn_time}
 
     def change(self, key, delta):
         if key == "size":
@@ -127,13 +131,18 @@ class Menu:
             setattr(self, key, new_val)
             self._notify_settings_change()
             return
+        elif key == "turn_time":
+            idx = TIMER_OPTIONS.index(self.turn_time) if self.turn_time in TIMER_OPTIONS else 0
+            self.turn_time = TIMER_OPTIONS[(idx + delta) % len(TIMER_OPTIONS)]
+            self._notify_settings_change()
+            return
         else:
             self.win += delta
         self._clamp()
 
     def set_option(self, key, value):
         setattr(self, key, value)
-        if key in ("sound_on", "music_on"):
+        if key in ("sound_on", "music_on", "turn_time"):
             self._notify_settings_change()
         self._clamp()
         self._sync()
@@ -146,17 +155,24 @@ class Menu:
             "music_volume": self.music_volume,
         }
 
+    def get_settings(self):
+        settings = self.get_audio_settings()
+        settings["turn_time"] = self.turn_time
+        return settings
+
     def sync_audio_settings(self, settings):
         """Đồng bộ lại UI settings khi thay đổi từ PauseMenu."""
         self.sound_on = bool(settings.get("sound_on", self.sound_on))
         self.sfx_volume = float(settings.get("sfx_volume", self.sfx_volume))
         self.music_on = bool(settings.get("music_on", self.music_on))
         self.music_volume = float(settings.get("music_volume", self.music_volume))
+        if "turn_time" in settings and settings["turn_time"] in TIMER_OPTIONS:
+            self.turn_time = settings["turn_time"]
         if self.page == "settings":
             self._build()
 
     def _notify_settings_change(self):
-        settings = self.get_audio_settings()
+        settings = self.get_settings()
         if self.sound_manager is not None:
             self.sound_manager.apply_settings(settings)
         elif self.click_sound:
@@ -281,14 +297,14 @@ class Menu:
 
     def _build(self):
         W, items, snd = self.W, [], self.click_sound
-        self.size_btns, self.first_btns = [], {}
+        self.size_btns, self.first_btns, self.timer_btns = [], {}, []
 
         def big(y, text, color, fn):
             items.append((Button(text, 300, 64, (W // 2 - 150, y), color, size_text=32, sound=snd), fn))
 
-        def step(y, key):
-            minus = Button("-", 50, 50, (W - 210, y), ORANGE, size_text=36, sound=snd)
-            plus = Button("+", 50, 50, (W - 80, y), GREEN, size_text=36, sound=snd)
+        def step(y, key, left_text="-", right_text="+"):
+            minus = Button(left_text, 50, 50, (W - 210, y), ORANGE, size_text=36, sound=snd)
+            plus = Button(right_text, 50, 50, (W - 80, y), GREEN, size_text=36, sound=snd)
             items.extend([(minus, lambda: self.change(key, -1)), (plus, lambda: self.change(key, 1))])
             return [minus, plus]
 
@@ -308,6 +324,7 @@ class Menu:
             step(240, "sfx_volume")
             switch(316, "music_on")
             step(383, "music_volume")
+            self.timer_btns = step(456, "turn_time", "<", ">")
 
         elif self.page == "opponent":
             big(280, "PVE - vs Computer", BLUE, lambda: self.pick_opponent("PVE"))
@@ -346,10 +363,13 @@ class Menu:
         labels = [(self.page.upper(), (W // 2, 90), 56, "center")]
         if self.page == "settings":
             rows = [("Sound Effects", 195), ("SFX Volume", 265),
-                    ("Background Music", 338), ("Music Volume", 408)]
+                    ("Background Music", 338), ("Music Volume", 408),
+                    ("Turn Timer", 481)]
+            timer_text = "None" if self.turn_time is None else f"{self.turn_time}s"
             labels += [(name, (40, y), 24, "midleft") for name, y in rows]
             labels += [(f"{round(self.sfx_volume * 100)}%", (W - 120, 265), 28, "center"),
-                       (f"{round(self.music_volume * 100)}%", (W - 120, 408), 28, "center")]
+                       (f"{round(self.music_volume * 100)}%", (W - 120, 408), 28, "center"),
+                       (timer_text, (W - 120, 481), 28, "center")]
         if self.page == "names":
             rows = [("Your name (X)", 242)] if self.opponent == "PVE" else \
                    [("Player 1 (X)", 202), ("Player 2 (O)", 322)]
