@@ -111,6 +111,15 @@ class Game:
                         self.open_pause_menu()
                         continue
 
+                if self.hud is not None:
+                    action = self.hud.handle_event(event)
+                    if action == "undo" and self.game_logic is not None:
+                        self.game_logic.undo()
+                        continue
+                    if action == "redo" and self.game_logic is not None:
+                        self.game_logic.redo()
+                        continue
+
                 if self.board is not None:
                     cell = self.board.handle_event(event)
 

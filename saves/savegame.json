@@ -16,10 +16,20 @@
       0,
       0,
       1
+    ],
+    [
+      1,
+      1,
+      2
+    ],
+    [
+      2,
+      1,
+      1
     ]
   ],
   "current_turn": 2,
-  "turn_count": 1,
+  "turn_count": 3,
   "session_scores": [
     [
       2,
