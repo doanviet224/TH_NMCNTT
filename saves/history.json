@@ -38,5 +38,105 @@
     "winner": "You",
     "result": "player1_win",
     "turns": 7
+  },
+  {
+    "timestamp": "2026-12-17 20:15:42",
+    "opponent": "PVP",
+    "mode": "tictactoe",
+    "player1": "a",
+    "player2": "b",
+    "winner": "a",
+    "result": "player1_win",
+    "turns": 5
+  },
+  {
+    "timestamp": "2026-12-17 20:15:50",
+    "opponent": "PVP",
+    "mode": "tictactoe",
+    "player1": "a",
+    "player2": "b",
+    "winner": "a",
+    "result": "player1_win",
+    "turns": 5
+  },
+  {
+    "timestamp": "2026-12-17 21:22:55",
+    "opponent": "PVP",
+    "mode": "tictactoe",
+    "player1": "3",
+    "player2": "5",
+    "winner": "3",
+    "result": "player1_win",
+    "turns": 5
+  },
+  {
+    "timestamp": "2026-12-17 21:23:03",
+    "opponent": "PVP",
+    "mode": "tictactoe",
+    "player1": "3",
+    "player2": "5",
+    "winner": "draw",
+    "result": "draw",
+    "turns": 9
+  },
+  {
+    "timestamp": "2026-12-17 21:23:08",
+    "opponent": "PVP",
+    "mode": "tictactoe",
+    "player1": "3",
+    "player2": "5",
+    "winner": "3",
+    "result": "player1_win",
+    "turns": 5
+  },
+  {
+    "timestamp": "2026-12-17 21:23:14",
+    "opponent": "PVP",
+    "mode": "tictactoe",
+    "player1": "3",
+    "player2": "5",
+    "winner": "5",
+    "result": "player2_win",
+    "turns": 6
+  },
+  {
+    "timestamp": "2026-12-17 21:24:23",
+    "opponent": "PVP",
+    "mode": "tictactoe",
+    "player1": "3",
+    "player2": "4",
+    "winner": "3",
+    "result": "player1_win",
+    "turns": 5
+  },
+  {
+    "timestamp": "2026-12-17 21:24:28",
+    "opponent": "PVP",
+    "mode": "tictactoe",
+    "player1": "3",
+    "player2": "4",
+    "winner": "3",
+    "result": "player1_win",
+    "turns": 5
+  },
+  {
+    "timestamp": "2026-12-17 21:24:52",
+    "opponent": "PVP",
+    "mode": "tictactoe",
+    "player1": "3",
+    "player2": "4",
+    "winner": "3",
+    "result": "player1_win",
+    "turns": 7
+  },
+  {
+    "timestamp": "2026-12-17 21:25:09",
+    "opponent": "PVP",
+    "mode": "tictactoe",
+    "player1": "3",
+    "player2": "4",
+    "winner": "3",
+    "result": "player1_win",
+    "turns": 5
   }
 ]
