@@ -18,5 +18,30 @@
     "wins": 0,
     "losses": 1,
     "draws": 0
+  },
+  "a": {
+    "wins": 2,
+    "losses": 0,
+    "draws": 0
+  },
+  "b": {
+    "wins": 0,
+    "losses": 2,
+    "draws": 0
+  },
+  "3": {
+    "wins": 6,
+    "losses": 1,
+    "draws": 1
+  },
+  "5": {
+    "wins": 1,
+    "losses": 2,
+    "draws": 1
+  },
+  "4": {
+    "wins": 0,
+    "losses": 4,
+    "draws": 0
   }
 }

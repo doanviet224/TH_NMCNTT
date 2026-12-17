@@ -1,43 +1,45 @@
 {
   "config": {
     "opponent": "PVP",
-    "name1": "Player 1",
-    "name2": "Player 2",
-    "mode": "classic",
-    "size": 15,
-    "win": 5,
+    "name1": "3",
+    "name2": "4",
+    "mode": "tictactoe",
+    "size": 3,
+    "win": 3,
     "first": "black",
     "infinite": false,
     "block_ends": false,
-    "turn_time": 60
+    "turn_time": 120
   },
   "board": [
     [
-      5,
-      5,
+      0,
+      0,
       1
     ],
     [
-      2,
-      10,
+      1,
+      1,
       2
     ],
     [
-      5,
-      11,
-      1
-    ],
-    [
       2,
-      7,
-      2
-    ],
-    [
-      4,
-      8,
+      1,
       1
     ]
   ],
   "current_turn": 2,
-  "turn_count": 5
+  "turn_count": 3,
+  "session_scores": [
+    [
+      2,
+      0,
+      0
+    ],
+    [
+      0,
+      2,
+      0
+    ]
+  ]
 }

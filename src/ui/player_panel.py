@@ -250,10 +250,14 @@ class PlayerPanel:
     SYMBOL_THICKNESS = 2
 
     def __init__(self, name1="Player 1", name2="Player 2", board_left=300,
-                 screen_height=800, turn_time=10.0, loop=True):
+                 screen_height=800, turn_time=10.0, loop=True, scores=None):
         self.names = (name1, name2)
         self.symbols = ("X", "O")
         self.colors = (self.X_COLOR, self.O_COLOR)
+        if scores is None:
+            self.scores = [(0, 0, 0), (0, 0, 0)]
+        else:
+            self.scores = [tuple(scores[0]), tuple(scores[1])]
         self.center_x = max(100, (board_left - 10) // 2)
         self.center_y = screen_height // 2
         self.card_w = max(180, min(260, board_left - 36))
@@ -427,6 +431,12 @@ class PlayerPanel:
                 pair.append(surf)
             self.cards.append(pair)
 
+    def set_scores(self, scores):
+        new_scores = [tuple(scores[0]), tuple(scores[1])]
+        if new_scores != self.scores:
+            self.scores = new_scores
+            self._build_cards()
+
     def _card_text(self, surf, index, active):
         left = self.PAD + 88
         max_w = self.card_w - 100
@@ -439,13 +449,14 @@ class PlayerPanel:
                                      self.TEXT_COLOR if active else (176, 183, 210))
         mid = surf.get_height() // 2
         surf.blit(text, text.get_rect(midleft=(left, mid - 15)))
-        self._card_score(surf, (left, mid + 17), active)
+        self._card_score(surf, (left, mid + 17), active, self.scores[index])
 
-    def _card_score(self, surf, midleft, active):
-        """Dòng 0/0/0 (xanh / đỏ / vàng). Hiện chỉ để trưng, chưa có logic."""
-        parts = (("0", self.ACTIVE_COLOR), ("/", (128, 136, 168)),
-                 ("0", self.DANGER_COLOR), ("/", (128, 136, 168)),
-                 ("0", self.WARN_COLOR))
+    def _card_score(self, surf, midleft, active, score=(0, 0, 0)):
+        """Dòng W/L/D (xanh / đỏ / vàng)."""
+        wins, losses, draws = score
+        parts = ((str(wins), self.ACTIVE_COLOR), ("/", (128, 136, 168)),
+                 (str(losses), self.DANGER_COLOR), ("/", (128, 136, 168)),
+                 (str(draws), self.WARN_COLOR))
         x, y = midleft
         for char, color in parts:
             if not active:      # thẻ chờ lượt thì màu dịu đi

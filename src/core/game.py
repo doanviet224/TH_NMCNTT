@@ -51,6 +51,7 @@ class Game:
         self.game_over_dialog = None
         self.pause_menu = None
         self.match_recorded = False
+        self.session_scores = [[0, 0, 0], [0, 0, 0]]
 
         self.hud = None
     # ---------------- EVENTS ----------------
@@ -108,6 +109,15 @@ class Game:
                         continue
                     if event.key == pygame.K_p:
                         self.open_pause_menu()
+                        continue
+
+                if self.hud is not None:
+                    action = self.hud.handle_event(event)
+                    if action == "undo" and self.game_logic is not None:
+                        self.game_logic.undo()
+                        continue
+                    if action == "redo" and self.game_logic is not None:
+                        self.game_logic.redo()
                         continue
 
                 if self.board is not None:
@@ -175,10 +185,12 @@ class Game:
 
     # ---------------- GAME CONTROL ----------------
 
-    def start_game(self, config):
+    def start_game(self, config, reset_scores=True):
         config = dict(config)
         if "turn_time" not in config:
             config["turn_time"] = self.settings.get("turn_time", 30)
+        if reset_scores:
+            self.session_scores = [[0, 0, 0], [0, 0, 0]]
         self.match_config = config
         self.game_over_dialog = None
         self.pause_menu = None
@@ -187,7 +199,7 @@ class Game:
         self.board = Board(config)
         self._attach_board_sounds()
         self.game_logic = GameLogic(config)
-        self.hud = GameHUD(config, self.board.board_left, HEIGHT)
+        self.hud = GameHUD(config, self.board.board_left, HEIGHT, scores=self.session_scores)
 
         self.state = PLAYING
 
@@ -195,6 +207,11 @@ class Game:
         config = dict(data["config"])
         if "turn_time" not in config:
             config["turn_time"] = self.settings.get("turn_time", 30)
+        saved_scores = data.get("session_scores")
+        if isinstance(saved_scores, list) and len(saved_scores) == 2:
+            self.session_scores = [list(saved_scores[0]), list(saved_scores[1])]
+        else:
+            self.session_scores = [[0, 0, 0], [0, 0, 0]]
         self.match_config = config
         self.game_over_dialog = None
         self.pause_menu = None
@@ -207,7 +224,7 @@ class Game:
         self.game_logic.board = data["board"]
         self.game_logic.turn_count = data["turn_count"]
         self.state = PLAYING
-        self.hud = GameHUD(config, self.board.board_left, HEIGHT)
+        self.hud = GameHUD(config, self.board.board_left, HEIGHT, scores=self.session_scores)
         self.menu.continue_requested = False
 
     def _attach_board_sounds(self):
@@ -276,6 +293,7 @@ class Game:
         self.game_over_dialog = None
         self.pause_menu = None
         self.match_recorded = False
+        self.session_scores = [[0, 0, 0], [0, 0, 0]]
 
         self.menu.reset()
         self.menu.set_can_continue(self.save_manager.has_save())
@@ -304,7 +322,8 @@ class Game:
             "config" : self.match_config,
             "board" : self.game_logic.board,
             "current_turn" : current_turn,
-            "turn_count": len(self.game_logic.board),         
+            "turn_count": len(self.game_logic.board),
+            "session_scores": self.session_scores,
         }
         self.save_manager.save_game(schema)
 
@@ -326,6 +345,17 @@ class Game:
         win_status = self.game_logic.get_win_status() if self.game_logic is not None else 0
         if win_status != 0 and not self.match_recorded:
             self.match_recorded = True
+            if win_status == "draw":
+                self.session_scores[0][2] += 1
+                self.session_scores[1][2] += 1
+            elif win_status == 1:
+                self.session_scores[0][0] += 1
+                self.session_scores[1][1] += 1
+            elif win_status == 2:
+                self.session_scores[1][0] += 1
+                self.session_scores[0][1] += 1
+            if self.hud is not None:
+                self.hud.set_scores(self.session_scores)
             self.history_manager.record_match(
                 self.match_config,
                 win_status,
@@ -352,7 +382,7 @@ class Game:
         self.game_over_dialog = None
         self.dialog = None
         self.dialog_action = None
-        self.start_game(config)
+        self.start_game(config, reset_scores=False)
     # ---------------- DRAW ----------------
 
     def draw(self):
