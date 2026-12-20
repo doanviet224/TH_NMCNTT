@@ -114,10 +114,12 @@ class Game:
                 if self.hud is not None:
                     action = self.hud.handle_event(event)
                     if action == "undo" and self.game_logic is not None:
-                        self.game_logic.undo()
+                        if self.game_logic.undo():
+                            self.sound_manager.play("click")
                         continue
                     if action == "redo" and self.game_logic is not None:
-                        self.game_logic.redo()
+                        if self.game_logic.redo():
+                            self.sound_manager.play("click")
                         continue
 
                 if self.board is not None:
@@ -140,17 +142,6 @@ class Game:
                             self.save_manager.delete_save()
                             self.open_game_over_dialog()
                             break
-
-                    if self.hud is not None:
-                        action = self.hud.handle_event(event)
-                        if action == "undo" and self.game_logic is not None:
-                            if self.game_logic.undo():
-                                self.sound_manager.play("click")
-                            continue
-                        if action == "redo" and self.game_logic is not None:
-                            if self.game_logic.redo():
-                                self.sound_manager.play("click")
-                            continue
 
             elif self.state == PAUSED:
                 if self.pause_menu is not None:
@@ -371,8 +362,45 @@ class Game:
             moves=moves,
             sound=self.sound_manager.get_sound("click"),
             is_draw=is_draw,
+            winner_player=win_status if win_status in (1, 2) else None,
         )
         self.state = GAME_OVER
+
+    def _get_winning_cells(self):
+        if self.game_logic is None or self.game_logic.win_status not in (1, 2):
+            return None
+        winner = self.game_logic.win_status
+        board = self.game_logic.board
+        win_len = self.game_logic.win_length
+        size = self.game_logic.size
+        block = self.game_logic.block_both_ends
+        directions = ((0, 1), (1, 0), (1, 1), (1, -1))
+
+        for (r, c), val in board.items():
+            if val != winner:
+                continue
+            for dr, dc in directions:
+                line = [(r, c)]
+                nr, nc = r + dr, c + dc
+                while 0 <= nr < size and 0 <= nc < size and board.get((nr, nc)) == winner:
+                    line.append((nr, nc))
+                    nr += dr
+                    nc += dc
+                pr, pc = r - dr, c - dc
+                while 0 <= pr < size and 0 <= pc < size and board.get((pr, pc)) == winner:
+                    line.insert(0, (pr, pc))
+                    pr -= dr
+                    pc -= dc
+                if len(line) >= win_len:
+                    if block:
+                        before = None if not (0 <= pr < size and 0 <= pc < size) else board.get((pr, pc), 0)
+                        after = None if not (0 <= nr < size and 0 <= nc < size) else board.get((nr, nc), 0)
+                        b_blocked = before is None or (before != 0 and before != winner)
+                        a_blocked = after is None or (after != 0 and after != winner)
+                        if b_blocked and a_blocked:
+                            continue
+                    return line
+        return None
 
     def replay_game(self):
         if self.match_config is None:
@@ -390,12 +418,18 @@ class Game:
             self.menu.draw(self.screen)
 
         elif self.state in (PLAYING, PAUSED, GAME_OVER):
+            turn_info = self.game_logic.get_turn_info() if self.game_logic is not None else None
+            current_player = turn_info[0] if turn_info is not None else 1
+            win_cells = self._get_winning_cells()
+
             if self.board is not None:
                 board_data = self.game_logic.board if self.game_logic is not None else None
-                self.board.draw(self.screen, board_data)
+                self.board.draw(self.screen, board_data, current_player=current_player, win_cells=win_cells)
 
             if self.hud is not None:
-                turn_info = self.game_logic.get_turn_info() if self.game_logic is not None else None
+                if self.game_logic is not None:
+                    self.hud.set_move_count(len(self.game_logic.board))
+                    self.hud.set_undo_redo_enabled(bool(self.game_logic.board), bool(self.game_logic.redo_stack))
                 self.hud.draw(self.screen, turn_info)
 
             if self.state == PAUSED and self.pause_menu is not None:

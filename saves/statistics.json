@@ -1,12 +1,12 @@
 {
   "Player 1": {
-    "wins": 3,
-    "losses": 0,
+    "wins": 4,
+    "losses": 2,
     "draws": 0
   },
   "Player 2": {
-    "wins": 0,
-    "losses": 3,
+    "wins": 2,
+    "losses": 4,
     "draws": 0
   },
   "You": {
@@ -42,6 +42,26 @@
   "4": {
     "wins": 0,
     "losses": 4,
+    "draws": 0
+  },
+  "Minh Anh": {
+    "wins": 2,
+    "losses": 0,
+    "draws": 0
+  },
+  "Hải Đăng": {
+    "wins": 0,
+    "losses": 2,
+    "draws": 0
+  },
+  "Viet doan": {
+    "wins": 1,
+    "losses": 0,
+    "draws": 0
+  },
+  "Long vuong": {
+    "wins": 0,
+    "losses": 1,
     "draws": 0
   }
 }

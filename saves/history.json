@@ -138,5 +138,65 @@
     "winner": "3",
     "result": "player1_win",
     "turns": 5
+  },
+  {
+    "timestamp": "2026-12-18 22:18:58",
+    "opponent": "PVP",
+    "mode": "classic",
+    "player1": "Minh Anh",
+    "player2": "Hải Đăng",
+    "winner": "Minh Anh",
+    "result": "player1_win",
+    "turns": 9
+  },
+  {
+    "timestamp": "2026-12-18 22:19:42",
+    "opponent": "PVP",
+    "mode": "classic",
+    "player1": "Minh Anh",
+    "player2": "Hải Đăng",
+    "winner": "Minh Anh",
+    "result": "player1_win",
+    "turns": 9
+  },
+  {
+    "timestamp": "2026-12-18 22:21:38",
+    "opponent": "PVP",
+    "mode": "classic",
+    "player1": "Viet doan",
+    "player2": "Long vuong",
+    "winner": "Viet doan",
+    "result": "player1_win",
+    "turns": 15
+  },
+  {
+    "timestamp": "2026-12-18 22:24:35",
+    "opponent": "PVP",
+    "mode": "custom",
+    "player1": "Player 1",
+    "player2": "Player 2",
+    "winner": "Player 2",
+    "result": "player2_win",
+    "turns": 8
+  },
+  {
+    "timestamp": "2026-12-18 22:25:57",
+    "opponent": "PVP",
+    "mode": "classic",
+    "player1": "Player 1",
+    "player2": "Player 2",
+    "winner": "Player 1",
+    "result": "player1_win",
+    "turns": 11
+  },
+  {
+    "timestamp": "2026-12-18 22:34:09",
+    "opponent": "PVP",
+    "mode": "classic",
+    "player1": "Player 1",
+    "player2": "Player 2",
+    "winner": "Player 2",
+    "result": "player2_win",
+    "turns": 16
   }
 ]

@@ -1,7 +1,18 @@
 import pygame
 
-from config import WHITE, YELLOW, DARK, GRAY, RED, GREEN
+from config import GREEN, RED
 from src.ui.buttons import Button, ToggleSwitch
+from src.ui.theme import (
+    GOLD,
+    OUTLINE_DARK,
+    PANEL_BG,
+    PANEL_BORDER,
+    PANEL_WELL,
+    TEXT_WHITE,
+    draw_pixel_badge,
+    draw_pixel_panel,
+    render_pixel_text,
+)
 
 
 class PauseMenu:
@@ -9,7 +20,7 @@ class PauseMenu:
 
     def __init__(self, screen_size, sound_on=True, music_on=True, sound=None, on_audio_change=None):
         sw, sh = screen_size
-        self.width = 440
+        self.width = 460
         self.height = 350
         self.on_audio_change = on_audio_change
 
@@ -19,23 +30,19 @@ class PauseMenu:
             self.width,
             self.height,
         )
-        self.shadow_rect = self.rect.move(0, 6)
 
         self.overlay = pygame.Surface((sw, sh), pygame.SRCALPHA)
-        self.overlay.fill((0, 0, 0, 150))
-
-        self.title_font = pygame.font.SysFont("TimesNewRoman", 36, bold=True)
-        self.label_font = pygame.font.SysFont("TimesNewRoman", 24, bold=True)
+        self.overlay.fill((8, 12, 32, 175))
 
         self.result = None  # None | "resume" | "exit"
 
-        switch_x = self.rect.right - 132
-        self.sound_switch = ToggleSwitch((switch_x, self.rect.top + 108), is_on=sound_on, sound=sound)
-        self.music_switch = ToggleSwitch((switch_x, self.rect.top + 174), is_on=music_on, sound=sound)
+        switch_x = self.rect.right - 134
+        self.sound_switch = ToggleSwitch((switch_x, self.rect.top + 96), is_on=sound_on, sound=sound)
+        self.music_switch = ToggleSwitch((switch_x, self.rect.top + 168), is_on=music_on, sound=sound)
 
-        btn_w, btn_h = 165, 50
+        btn_w, btn_h = 172, 50
         btn_y = self.rect.bottom - 78
-        gap = 24
+        gap = 22
         left_x = self.rect.centerx - btn_w - gap // 2
         right_x = self.rect.centerx + gap // 2
 
@@ -45,7 +52,6 @@ class PauseMenu:
             btn_h,
             (left_x, btn_y),
             GREEN,
-            font="TimesNewRoman",
             size_text=24,
             sound=sound,
         )
@@ -55,7 +61,6 @@ class PauseMenu:
             btn_h,
             (right_x, btn_y),
             RED,
-            font="TimesNewRoman",
             size_text=22,
             sound=sound,
         )
@@ -83,18 +88,20 @@ class PauseMenu:
     def draw(self, screen):
         screen.blit(self.overlay, (0, 0))
 
-        pygame.draw.rect(screen, (15, 18, 50), self.shadow_rect, border_radius=16)
-        pygame.draw.rect(screen, DARK, self.rect, border_radius=16)
-        pygame.draw.rect(screen, GRAY, self.rect, width=2, border_radius=16)
+        draw_pixel_panel(screen, self.rect, bg=PANEL_BG, border=PANEL_BORDER, shadow_offset=8, radius=16)
 
-        title_surf = self.title_font.render("PAUSED", True, YELLOW)
-        screen.blit(title_surf, title_surf.get_rect(center=(self.rect.centerx, self.rect.top + 48)))
+        header_rect = pygame.Rect(self.rect.centerx - 140, self.rect.top - 24, 280, 48)
+        draw_pixel_badge(screen, header_rect, bg=(42, 66, 158), border=GOLD, radius=12)
+        title_surf = render_pixel_text("PAUSED", 20, GOLD, role="title", shadow_color=OUTLINE_DARK, shadow_offset=(0, 3))
+        screen.blit(title_surf, title_surf.get_rect(center=header_rect.center))
 
-        sfx_lbl = self.label_font.render("Sound Effects", True, WHITE)
-        screen.blit(sfx_lbl, sfx_lbl.get_rect(midleft=(self.rect.left + 36, self.rect.top + 130)))
-
-        bgm_lbl = self.label_font.render("Background Music", True, WHITE)
-        screen.blit(bgm_lbl, bgm_lbl.get_rect(midleft=(self.rect.left + 36, self.rect.top + 196)))
+        # Recessed audio toggle rows
+        for idx, (label, row_y) in enumerate((("Sound Effects", self.rect.top + 118), ("Background Music", self.rect.top + 190))):
+            row_rect = pygame.Rect(self.rect.left + 26, row_y - 28, self.rect.width - 52, 56)
+            pygame.draw.rect(screen, PANEL_WELL, row_rect, border_radius=10)
+            pygame.draw.rect(screen, (52, 68, 140), row_rect, width=1, border_radius=10)
+            lbl = render_pixel_text(label, 16, TEXT_WHITE, role="ui", shadow_color=OUTLINE_DARK, shadow_offset=(0, 2))
+            screen.blit(lbl, lbl.get_rect(midleft=(row_rect.left + 16, row_y)))
 
         self.sound_switch.draw(screen)
         self.music_switch.draw(screen)
