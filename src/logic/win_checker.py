@@ -110,7 +110,7 @@ def check_blocked_ends(
     return blocked_before, blocked_after
 
 
-def check_win_conditions(
+def get_winning_line(
     board,
     row,
     col,
@@ -120,10 +120,11 @@ def check_win_conditions(
     size=None
 ):
     """
-    Check winning conditions in all four directions.
+    Return the ordered list of winning (row, col) cells if (row, col)
+    completes a winning line, otherwise an empty list.
     """
     if get_cell(board, row, col, size) != player:
-        return False
+        return []
 
     for dr, dc in DIRECTIONS:
 
@@ -156,9 +157,37 @@ def check_win_conditions(
             if blocked_before and blocked_after:
                 continue
 
-        return True
+        return [
+            (row + i * dr, col + i * dc)
+            for i in range(-count_backward, count_forward + 1)
+        ]
 
-    return False
+    return []
+
+
+def check_win_conditions(
+    board,
+    row,
+    col,
+    player,
+    block_both_ends=False,
+    win_length=5,
+    size=None
+):
+    """
+    Check winning conditions in all four directions.
+    """
+    return bool(
+        get_winning_line(
+            board,
+            row,
+            col,
+            player,
+            block_both_ends=block_both_ends,
+            win_length=win_length,
+            size=size,
+        )
+    )
 
 
 def check_win(

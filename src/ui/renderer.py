@@ -19,6 +19,7 @@ class Renderer:
         self._xo_font_cache = {}
         self._xo_font_path = self._find_font_path()
         self._symbol_cache = {}
+        self._win_highlight_cache = None
 
     # ---------- Font ----------
     def _find_font_path(self):
@@ -188,8 +189,35 @@ class Renderer:
 
         screen.set_clip(None)
 
+    def _get_win_highlight_surface(self, cell_size):
+        if self._win_highlight_cache is None or self._win_highlight_cache[0] != cell_size:
+            surf = pygame.Surface((cell_size, cell_size), pygame.SRCALPHA)
+            surf.fill((255, 212, 62, 90))
+            self._win_highlight_cache = (cell_size, surf)
+        return self._win_highlight_cache[1]
+
+    def draw_winning_highlights(self, screen, winning_cells):
+        b = self.board
+        clip_rect = pygame.Rect(b.board_left, b.board_top, b.board_px, b.board_px)
+        screen.set_clip(clip_rect)
+
+        fill_surf = self._get_win_highlight_surface(b.cell_size)
+        border_w = max(2, b.cell_size // 12)
+
+        for r, c in winning_cells:
+            (lx, ty), (rx, by) = b.cell_to_rect(r, c)
+            in_view = (rx > b.board_left and lx < b.board_left + b.board_px and
+                       by > b.board_top  and ty < b.board_top  + b.board_px)
+            if not in_view:
+                continue
+            cell_rect = pygame.Rect(lx, ty, b.cell_size, b.cell_size)
+            screen.blit(fill_surf, cell_rect.topleft)
+            pygame.draw.rect(screen, (255, 212, 62), cell_rect, width=border_w)
+
+        screen.set_clip(None)
+
     # ---------- Main draw ----------
-    def draw(self, screen, board_data=None):
+    def draw(self, screen, board_data=None, winning_cells=None):
         b = self.board
 
         screen.fill(b.BG_COLOR)
@@ -200,6 +228,9 @@ class Renderer:
         # self.draw_cell_info(screen)
         self.draw_exit_button(screen)
         self.draw_pause_button(screen)
+
+        if winning_cells:
+            self.draw_winning_highlights(screen, winning_cells)
 
         if board_data is not None:
             self.draw_XO(screen, board_data)

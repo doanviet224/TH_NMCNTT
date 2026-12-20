@@ -1,6 +1,6 @@
 import time
 
-from src.logic.win_checker import check_win
+from src.logic.win_checker import get_winning_line
 from src.logic.draw_checker import DrawChecker
 
 
@@ -15,6 +15,7 @@ class GameLogic:
         self.redo_stack = []
         self.turn_count = 0
         self.win_status = 0
+        self.winning_line = []
         self.turn_time = config.get("turn_time", 30.0)
         self.turn_start_time = time.monotonic()
         self._paused_at = None
@@ -75,15 +76,17 @@ class GameLogic:
         self._check_game_end(row, col, player)
 
     def _check_game_end(self, row, col, player):
-        if check_win(
+        winning_line = get_winning_line(
             self.board,
             row,
             col,
             player,
             block_both_ends=self.block_both_ends,
-            win_length = self.win_length,
+            win_length=self.win_length,
             size=self.size
-        ):
+        )
+        if winning_line:
+            self.winning_line = winning_line
             self.win_status = player
             return
 
@@ -99,17 +102,20 @@ class GameLogic:
             return self.win_status
 
         for (row, col), player in self.board.items():
-            if player != 0 and check_win(
-                self.board,
-                row,
-                col,
-                player,
-                block_both_ends=self.block_both_ends,
-                win_length=self.win_length,
-                size=self.size,
-            ):
-                self.win_status = player
-                return self.win_status
+            if player != 0:
+                winning_line = get_winning_line(
+                    self.board,
+                    row,
+                    col,
+                    player,
+                    block_both_ends=self.block_both_ends,
+                    win_length=self.win_length,
+                    size=self.size,
+                )
+                if winning_line:
+                    self.winning_line = winning_line
+                    self.win_status = player
+                    return self.win_status
 
         if self.draw_checker.is_draw(self.board):
             self.win_status = "draw"
@@ -123,6 +129,7 @@ class GameLogic:
         self.turn_count -= 1
         self.redo_stack.append((row, col, player))
         self.win_status = 0
+        self.winning_line = []
         self.turn_start_time = time.monotonic()
         return True
 

@@ -90,8 +90,8 @@ class Board:
     def update(self, dt):
         self.input_handler.update(dt)
 
-    def draw(self, screen, board_data=None):
-        self.renderer.draw(screen, board_data)
+    def draw(self, screen, board_data=None, winning_cells=None):
+        self.renderer.draw(screen, board_data, winning_cells=winning_cells)
 
     def run_frame(self, screen, events, dt, board_data=None):
         for event in events:

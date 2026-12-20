@@ -13,7 +13,8 @@ if str(ROOT) not in sys.path:
 import pygame
 
 from src.core.game import Game
-from src.core.states import GAME_OVER
+from src.core.states import GAME_OVER, PLAYING
+from src.logic.win_checker import get_winning_line
 from src.ui.game_over import GameOverDialog
 
 
@@ -66,6 +67,54 @@ class TestGameOverCloseReview(unittest.TestCase):
 
             self.assertEqual(game.state, GAME_OVER)
             self.assertTrue(game.show_game_over_dialog)
+        finally:
+            pygame.quit()
+            pygame.init()
+
+    def test_get_winning_line_returns_ordered_cells(self):
+        board = {(7, c): 1 for c in range(3, 8)}
+        line = get_winning_line(board, 7, 5, 1, win_length=5, size=15)
+        self.assertEqual(line, [(7, 3), (7, 4), (7, 5), (7, 6), (7, 7)])
+
+    def test_sequential_win_highlight_before_game_over_dialog(self):
+        game = Game()
+        try:
+            game.start_game({"name1": "A", "name2": "B", "size": 15, "win": 5, "infinite": False})
+            game.match_recorded = True  # avoid writing to saves/history.json in test
+
+            # Set up 4 in a row for player 1 and 4 for player 2, then make winning move at (7, 4)
+            for c in range(4):
+                game.game_logic.board[(7, c)] = 1
+                game.game_logic.board[(8, c)] = 2
+            game.game_logic.turn_count = 8
+            game.game_logic.notify_cell_clicked(7, 4)
+
+            self.assertEqual(game.game_logic.get_win_status(), 1)
+            self.assertEqual(game.game_logic.winning_line, [(7, 0), (7, 1), (7, 2), (7, 3), (7, 4)])
+
+            game._handle_game_ended()
+            self.assertTrue(game.win_anim_active)
+            self.assertEqual(game.state, PLAYING)
+            self.assertEqual(len(game._get_highlighted_winning_cells()), 1)
+
+            # Advance step by step
+            step = game.win_anim_step_duration
+            game.update(step)
+            self.assertEqual(len(game._get_highlighted_winning_cells()), 2)
+            game.update(step)
+            self.assertEqual(len(game._get_highlighted_winning_cells()), 3)
+            game.update(step)
+            self.assertEqual(len(game._get_highlighted_winning_cells()), 4)
+            game.update(step)
+            self.assertEqual(len(game._get_highlighted_winning_cells()), 5)
+            self.assertEqual(game.state, PLAYING)
+
+            # Finish final pause -> opens GameOverDialog and keeps 5 cells highlighted
+            game.update(0.5)
+            self.assertFalse(game.win_anim_active)
+            self.assertEqual(game.state, GAME_OVER)
+            self.assertTrue(game.show_game_over_dialog)
+            self.assertEqual(len(game._get_highlighted_winning_cells()), 5)
         finally:
             pygame.quit()
             pygame.init()

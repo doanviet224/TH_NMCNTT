@@ -58,6 +58,9 @@ class Game:
         self.session_scores = [[0, 0, 0], [0, 0, 0]]
         self.ai = None
         self.ai_timer = 0.0
+        self.win_anim_active = False
+        self.win_anim_timer = 0.0
+        self.win_anim_step_duration = 0.16
 
         self.hud = None
     # ---------------- EVENTS ----------------
@@ -113,11 +116,11 @@ class Game:
                     if event.key == pygame.K_ESCAPE:
                         self.open_exit_match_dialog()
                         continue
-                    if event.key == pygame.K_p:
+                    if event.key == pygame.K_p and not self.win_anim_active:
                         self.open_pause_menu()
                         continue
 
-                if self.hud is not None:
+                if self.hud is not None and not self.win_anim_active:
                     action = self.hud.handle_event(event)
                     if action == "undo" and self.game_logic is not None:
                         self.game_logic.undo()
@@ -135,7 +138,10 @@ class Game:
                         continue
                     if self.board.pause_requested:
                         self.board.pause_requested = False
-                        self.open_pause_menu()
+                        if not self.win_anim_active:
+                            self.open_pause_menu()
+                        continue
+                    if self.win_anim_active:
                         continue
                     if cell is not None:
                         if self.ai is not None and self.game_logic.get_turn_info()[0] == self.ai.ai_player:
@@ -146,8 +152,7 @@ class Game:
                             self.sound_manager.play("place")
                             self.ai_timer = 0.0
                         if self.game_logic.get_win_status() != 0:
-                            self.save_manager.delete_save()
-                            self.open_game_over_dialog()
+                            self._handle_game_ended()
                             break
 
                     if self.hud is not None:
@@ -236,6 +241,8 @@ class Game:
             else None
         )
         self.ai_timer = 0.0
+        self.win_anim_active = False
+        self.win_anim_timer = 0.0
         self.hud = GameHUD(config, self.board.board_left, HEIGHT, scores=self.session_scores)
 
         self.state = PLAYING
@@ -268,6 +275,8 @@ class Game:
             else None
         )
         self.ai_timer = 0.0
+        self.win_anim_active = False
+        self.win_anim_timer = 0.0
         self.state = PLAYING
         self.hud = GameHUD(config, self.board.board_left, HEIGHT, scores=self.session_scores)
         self.menu.continue_requested = False
@@ -343,6 +352,8 @@ class Game:
         self.session_scores = [[0, 0, 0], [0, 0, 0]]
         self.ai = None
         self.ai_timer = 0.0
+        self.win_anim_active = False
+        self.win_anim_timer = 0.0
 
         self.menu.reset()
         self.menu.set_can_continue(self.save_manager.has_save())
@@ -363,10 +374,16 @@ class Game:
         elif self.state == PLAYING:
             if self.board is not None and self.dialog is None:
                 self.board.update(dt)
+            if self.win_anim_active and self.game_logic is not None:
+                self.win_anim_timer += dt
+                total_duration = (len(self.game_logic.winning_line) - 1) * self.win_anim_step_duration + 0.45
+                if self.win_anim_timer >= total_duration:
+                    self.win_anim_active = False
+                    self.open_game_over_dialog()
+                return
             if self.game_logic is not None:
                 if self.game_logic.get_win_status() != 0:
-                    self.save_manager.delete_save()
-                    self.open_game_over_dialog()
+                    self._handle_game_ended()
                 elif (
                     self.dialog is None
                     and self.ai is not None
@@ -388,8 +405,7 @@ class Game:
                             if len(self.game_logic.board) > prev_count:
                                 self.sound_manager.play("place")
                             if self.game_logic.get_win_status() != 0:
-                                self.save_manager.delete_save()
-                                self.open_game_over_dialog()
+                                self._handle_game_ended()
     def save_current_game(self):
         if self.game_logic is None:
             print("chua co van dau")
@@ -414,6 +430,30 @@ class Game:
             return self.match_config.get("name1", "Player 1")
         if win_status == 2:
             return self.match_config.get("name2", "Player 2")
+        return None
+
+    def _handle_game_ended(self):
+        self.save_manager.delete_save()
+        winning_line = self.game_logic.winning_line if self.game_logic is not None else []
+        if winning_line:
+            if self.board is not None:
+                self.board.dragging = False
+            self.win_anim_active = True
+            self.win_anim_timer = 0.0
+        else:
+            self.open_game_over_dialog()
+
+    def _get_highlighted_winning_cells(self):
+        if self.game_logic is None or not self.game_logic.winning_line:
+            return None
+        if self.win_anim_active:
+            count = min(
+                len(self.game_logic.winning_line),
+                int(self.win_anim_timer / self.win_anim_step_duration) + 1,
+            )
+            return self.game_logic.winning_line[:count]
+        if self.state == GAME_OVER:
+            return self.game_logic.winning_line
         return None
 
     def open_game_over_dialog(self):
@@ -487,7 +527,8 @@ class Game:
         elif self.state in (PLAYING, PAUSED, GAME_OVER):
             if self.board is not None:
                 board_data = self.game_logic.board if self.game_logic is not None else None
-                self.board.draw(self.screen, board_data)
+                winning_cells = self._get_highlighted_winning_cells()
+                self.board.draw(self.screen, board_data, winning_cells=winning_cells)
 
             if self.hud is not None:
                 turn_info = self.game_logic.get_turn_info() if self.game_logic is not None else None
