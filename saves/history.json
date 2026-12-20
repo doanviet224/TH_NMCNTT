@@ -198,5 +198,25 @@
     "winner": "Computer",
     "result": "player2_win",
     "turns": 118
+  },
+  {
+    "timestamp": "2026-12-20 20:52:06",
+    "opponent": "PVE",
+    "mode": "tictactoe",
+    "player1": "You",
+    "player2": "Computer",
+    "winner": "draw",
+    "result": "draw",
+    "turns": 9
+  },
+  {
+    "timestamp": "2026-12-20 20:53:11",
+    "opponent": "PVE",
+    "mode": "classic",
+    "player1": "Bi",
+    "player2": "Computer",
+    "winner": "Bi",
+    "result": "player1_win",
+    "turns": 29
   }
 ]

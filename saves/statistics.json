@@ -12,12 +12,12 @@
   "You": {
     "wins": 2,
     "losses": 2,
-    "draws": 1
+    "draws": 2
   },
   "Computer": {
     "wins": 2,
-    "losses": 2,
-    "draws": 1
+    "losses": 3,
+    "draws": 2
   },
   "a": {
     "wins": 4,
@@ -42,6 +42,11 @@
   "4": {
     "wins": 0,
     "losses": 4,
+    "draws": 0
+  },
+  "Bi": {
+    "wins": 1,
+    "losses": 0,
     "draws": 0
   }
 }

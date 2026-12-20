@@ -2,7 +2,8 @@
 import pygame
 
 from src.core.states import MENU, PLAYING, PAUSED, GAME_OVER
-from config import WIDTH, HEIGHT, FPS, WINDOW_TITLE
+from config import WIDTH, HEIGHT, FPS, WINDOW_TITLE, BLUE
+from src.ui.buttons import Button
 from src.ui.menu import Menu
 from src.ui.dialogs import ExitGameDialog, ExitMatchDialog
 from src.board.board import Board
@@ -50,6 +51,8 @@ class Game:
         self.dialog = None
         self.dialog_action = None
         self.game_over_dialog = None
+        self.show_game_over_dialog = False
+        self.review_result_button = None
         self.pause_menu = None
         self.match_recorded = False
         self.session_scores = [[0, 0, 0], [0, 0, 0]]
@@ -168,9 +171,12 @@ class Game:
                         self.open_exit_match_dialog()
 
             elif self.state == GAME_OVER:
-                if self.game_over_dialog is not None:
+                if self.show_game_over_dialog and self.game_over_dialog is not None:
                     self.game_over_dialog.handle_event(event)
-                    if self.game_over_dialog.result == "replay":
+                    if self.game_over_dialog.result == "close":
+                        self.game_over_dialog.result = None
+                        self.show_game_over_dialog = False
+                    elif self.game_over_dialog.result == "replay":
                         self.replay_game()
                         break
                     elif self.game_over_dialog.result == "menu":
@@ -181,6 +187,23 @@ class Game:
                         if self.dialog is None:
                             self.open_exit_game_dialog()
                             continue
+                else:
+                    if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                        self.open_exit_match_dialog()
+                        continue
+                    if self.review_result_button is not None and self.review_result_button.is_click(event):
+                        if self.board is not None:
+                            self.board.dragging = False
+                        self.show_game_over_dialog = True
+                        continue
+                    if self.board is not None:
+                        self.board.handle_event(event)
+                        if self.board.exit_requested:
+                            self.board.exit_requested = False
+                            self.open_exit_match_dialog()
+                            continue
+                        if self.board.pause_requested:
+                            self.board.pause_requested = False
 
         # Kiểm tra xem người chơi đã nhấn PLAY chưa
         if self.state == MENU:
@@ -199,6 +222,8 @@ class Game:
             self.session_scores = [[0, 0, 0], [0, 0, 0]]
         self.match_config = config
         self.game_over_dialog = None
+        self.show_game_over_dialog = False
+        self.review_result_button = None
         self.pause_menu = None
         self.match_recorded = False
 
@@ -226,6 +251,8 @@ class Game:
             self.session_scores = [[0, 0, 0], [0, 0, 0]]
         self.match_config = config
         self.game_over_dialog = None
+        self.show_game_over_dialog = False
+        self.review_result_button = None
         self.pause_menu = None
         self.match_recorded = False
 
@@ -309,6 +336,8 @@ class Game:
         self.dialog = None
         self.dialog_action = None
         self.game_over_dialog = None
+        self.show_game_over_dialog = False
+        self.review_result_button = None
         self.pause_menu = None
         self.match_recorded = False
         self.session_scores = [[0, 0, 0], [0, 0, 0]]
@@ -326,6 +355,10 @@ class Game:
     def update(self, dt):
         if self.state == MENU:
             self.menu.update(dt) if hasattr(self.menu, "update") else None
+
+        elif self.state == GAME_OVER:
+            if not self.show_game_over_dialog and self.board is not None and self.dialog is None:
+                self.board.update(dt)
 
         elif self.state == PLAYING:
             if self.board is not None and self.dialog is None:
@@ -416,6 +449,22 @@ class Game:
             sound=self.sound_manager.get_sound("click"),
             is_draw=is_draw,
         )
+        self.show_game_over_dialog = True
+        btn_x = (
+            self.board.board_left + self.board.board_px - 140
+            if self.board is not None
+            else self.screen.get_width() - 180
+        )
+        self.review_result_button = Button(
+            "Result",
+            140,
+            44,
+            (btn_x, 16),
+            BLUE,
+            font="TimesNewRoman",
+            size_text=22,
+            sound=self.sound_manager.get_sound("click"),
+        )
         self.state = GAME_OVER
 
     def replay_game(self):
@@ -424,6 +473,8 @@ class Game:
             return
         config = dict(self.match_config)
         self.game_over_dialog = None
+        self.show_game_over_dialog = False
+        self.review_result_button = None
         self.dialog = None
         self.dialog_action = None
         self.start_game(config, reset_scores=False)
@@ -445,8 +496,11 @@ class Game:
             if self.state == PAUSED and self.pause_menu is not None:
                 self.pause_menu.draw(self.screen)
 
-            if self.state == GAME_OVER and self.game_over_dialog is not None:
-                self.game_over_dialog.draw(self.screen)
+            if self.state == GAME_OVER:
+                if self.show_game_over_dialog and self.game_over_dialog is not None:
+                    self.game_over_dialog.draw(self.screen)
+                elif self.review_result_button is not None:
+                    self.review_result_button.draw(self.screen)
 
         if self.dialog is not None:
             self.dialog.draw(self.screen)

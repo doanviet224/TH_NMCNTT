@@ -32,7 +32,20 @@ class GameOverDialog:
             self.winner, self.info_font, self.info_rect.width - 24
         )
         self.moves_text = f"Moves: {moves}"
-        self.result = None  # None | "replay" | "menu" | "exit"
+        self.result = None  # None | "replay" | "menu" | "exit" | "close"
+
+        self.close_btn = Button(
+            "X",
+            34,
+            34,
+            (self.rect.right - 46, self.rect.top + 12),
+            GRAY,
+            font="TimesNewRoman",
+            size_text=20,
+            border_radius=10,
+            elevate=3,
+            sound=sound,
+        )
 
         gap = 16
         btn_w = (self.width - 2 * self.padding_x - 2 * gap) // 3
@@ -47,6 +60,7 @@ class GameOverDialog:
         self.exit_btn = Button("Exit game", btn_w, btn_h, (start_x + 2 * (btn_w + gap), btn_y), RED,
                                font="TimesNewRoman", size_text=22, sound=sound)
         self._buttons = (
+            (self.close_btn, "close"),
             (self.replay_btn, "replay"),
             (self.menu_btn, "menu"),
             (self.exit_btn, "exit"),
@@ -63,6 +77,9 @@ class GameOverDialog:
         return f"{prefix}{name}..."
 
     def handle_event(self, event):
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            self.result = "close"
+            return
         for button, action in self._buttons:
             if button.is_click(event):
                 self.result = action
