@@ -16,6 +16,7 @@ from src.data.history_manager import HistoryManager
 from src.audio.sound_manager import SoundManager
 from src.ui.game_hud import GameHUD
 from src.ui.pause_menu import PauseMenu
+from src.ai.ai_player import AIPlayer
 
 
 class Game:
@@ -52,6 +53,8 @@ class Game:
         self.pause_menu = None
         self.match_recorded = False
         self.session_scores = [[0, 0, 0], [0, 0, 0]]
+        self.ai = None
+        self.ai_timer = 0.0
 
         self.hud = None
     # ---------------- EVENTS ----------------
@@ -132,10 +135,13 @@ class Game:
                         self.open_pause_menu()
                         continue
                     if cell is not None:
+                        if self.ai is not None and self.game_logic.get_turn_info()[0] == self.ai.ai_player:
+                            continue
                         prev_count = len(self.game_logic.board)
                         self.game_logic.notify_cell_clicked(*cell)
                         if len(self.game_logic.board) > prev_count:
                             self.sound_manager.play("place")
+                            self.ai_timer = 0.0
                         if self.game_logic.get_win_status() != 0:
                             self.save_manager.delete_save()
                             self.open_game_over_dialog()
@@ -199,6 +205,12 @@ class Game:
         self.board = Board(config)
         self._attach_board_sounds()
         self.game_logic = GameLogic(config)
+        self.ai = (
+            AIPlayer(ai_player=2, difficulty=config.get("difficulty", "hard"))
+            if config.get("opponent") == "PVE"
+            else None
+        )
+        self.ai_timer = 0.0
         self.hud = GameHUD(config, self.board.board_left, HEIGHT, scores=self.session_scores)
 
         self.state = PLAYING
@@ -223,6 +235,12 @@ class Game:
         
         self.game_logic.board = data["board"]
         self.game_logic.turn_count = data["turn_count"]
+        self.ai = (
+            AIPlayer(ai_player=2, difficulty=config.get("difficulty", "hard"))
+            if config.get("opponent") == "PVE"
+            else None
+        )
+        self.ai_timer = 0.0
         self.state = PLAYING
         self.hud = GameHUD(config, self.board.board_left, HEIGHT, scores=self.session_scores)
         self.menu.continue_requested = False
@@ -294,6 +312,8 @@ class Game:
         self.pause_menu = None
         self.match_recorded = False
         self.session_scores = [[0, 0, 0], [0, 0, 0]]
+        self.ai = None
+        self.ai_timer = 0.0
 
         self.menu.reset()
         self.menu.set_can_continue(self.save_manager.has_save())
@@ -310,9 +330,33 @@ class Game:
         elif self.state == PLAYING:
             if self.board is not None and self.dialog is None:
                 self.board.update(dt)
-            if self.game_logic is not None and self.game_logic.get_win_status() != 0:
-                self.save_manager.delete_save()
-                self.open_game_over_dialog()
+            if self.game_logic is not None:
+                if self.game_logic.get_win_status() != 0:
+                    self.save_manager.delete_save()
+                    self.open_game_over_dialog()
+                elif (
+                    self.dialog is None
+                    and self.ai is not None
+                    and self.game_logic.get_turn_info()[0] == self.ai.ai_player
+                ):
+                    self.ai_timer += dt
+                    if self.ai_timer >= 0.3:
+                        self.ai_timer = 0.0
+                        move = self.ai.choose_move(
+                            self.game_logic.board,
+                            self.game_logic.size,
+                            win_length=self.game_logic.win_length,
+                            block_ends=self.game_logic.block_both_ends,
+                            infinite=self.game_logic.infinite,
+                        )
+                        if move is not None:
+                            prev_count = len(self.game_logic.board)
+                            self.game_logic.notify_cell_clicked(*move)
+                            if len(self.game_logic.board) > prev_count:
+                                self.sound_manager.play("place")
+                            if self.game_logic.get_win_status() != 0:
+                                self.save_manager.delete_save()
+                                self.open_game_over_dialog()
     def save_current_game(self):
         if self.game_logic is None:
             print("chua co van dau")
