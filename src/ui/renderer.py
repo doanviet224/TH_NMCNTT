@@ -1,6 +1,7 @@
 import os
 
 import pygame
+from src.ui.font_manager import get_font, get_compatible_font
 
 
 class Renderer:
@@ -15,7 +16,7 @@ class Renderer:
 
     def __init__(self, board):
         self.board = board
-        self.font = pygame.font.Font(None, 32)  # font cho text debug
+        self.font = get_font(18, role="ui_reg")
         self._xo_font_cache = {}
         self._xo_font_path = self._find_font_path()
         self._symbol_cache = {}

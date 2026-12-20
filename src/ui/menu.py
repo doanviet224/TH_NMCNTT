@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pygame
+from src.ui.font_manager import get_font, get_compatible_font
 
 try:
     from .buttons import Button, ToggleSwitch, OptionButton   # chạy trong package
@@ -272,7 +273,8 @@ class Menu:
             border = YELLOW if i == self.active else GRAY
             pygame.draw.rect(screen, border, rect, width=3, border_radius=12)
             text = self.names[i]
-            img = self._font(28).render(text or hints[i], True, WHITE if text else GRAY)
+            label = text or hints[i]
+            img = get_compatible_font(label, 18, role="ui").render(label, False, WHITE if text else GRAY)
             shown = min(img.get_width(), rect.width - 28)       # tên dài hơn ô thì chỉ hiện phần cuối
             area = pygame.Rect(img.get_width() - shown, 0, shown, img.get_height())
             screen.blit(img, (rect.x + 14, rect.centery - img.get_height() // 2), area)
@@ -283,7 +285,7 @@ class Menu:
         self.next_btn.disable = err is not None     # trùng tên thì khóa nút NEXT
         if err:
             last = self._boxes()[-1]
-            img = self._font(22).render(err, True, RED)
+            img = get_compatible_font(err, 14, role="ui").render(err, False, RED)
             screen.blit(img, img.get_rect(midtop=(self.W // 2, last.bottom + 46)))
 
     def _final_names_hint(self):
@@ -292,7 +294,8 @@ class Menu:
 
     def _font(self, size):
         if size not in self._fonts:
-            self._fonts[size] = pygame.font.SysFont("TimesNewRoman", size, bold=True)
+            px_size = max(11, int(size * 0.66))
+            self._fonts[size] = get_font(px_size, role = "ui")
         return self._fonts[size]
 
     def _build(self):

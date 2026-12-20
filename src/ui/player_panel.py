@@ -4,6 +4,11 @@ import random
 
 import pygame
 
+try:
+    from .font_manager import get_compatible_font, get_font
+except ImportError:
+    from src.ui.font_manager import get_compatible_font, get_font
+
 SS = 4          # độ phóng khi dựng hình tĩnh (để mép mịn, không nhòe)
 LIVE_SS = 3     # độ phóng cho viền đếm giờ (vẽ lại mỗi frame)
 
@@ -165,7 +170,7 @@ class ActionButton:
 
         # nội dung (icon + chữ) dựng một lần, màu trắng để tô lại mỗi frame
         icon = arrow_icon(22, flip)
-        text = font.render(label, True, (255, 255, 255))
+        text = font.render(label, False, (255, 255, 255))
         gap = 8
         parts = [text, icon] if flip else [icon, text]
         content = new_surface(icon.get_width() + gap + text.get_width(),
@@ -262,9 +267,7 @@ class PlayerPanel:
         self.center_y = screen_height // 2
         self.card_w = max(180, min(260, board_left - 36))
 
-        fonts = "segoeui,arial,dejavusans"   # có đủ dấu tiếng Việt
-        self.name_font = pygame.font.SysFont(fonts, 23, bold=True)
-        self.score_font = pygame.font.SysFont(fonts, 22, bold=True)
+        self.score_font = get_font(15, role="ui")
 
         self._xo_font_path = self._find_xo_font_path()
         self._xo_font = self._get_xo_font(self.SYMBOL_FONT_SIZE)
@@ -290,7 +293,7 @@ class PlayerPanel:
         btn_y = self.center_y + 250
         undo_x = self.center_x - btn_w - gap // 2
         redo_x = self.center_x + gap // 2
-        btn_font = pygame.font.SysFont(fonts, 19, bold=True)
+        btn_font = get_font(13, role="ui")
         accent = (110, 124, 235)
         self.undo_button = ActionButton("UNDO", (btn_w, btn_h), (undo_x, btn_y),
                                         accent, btn_font)
@@ -441,12 +444,13 @@ class PlayerPanel:
         left = self.PAD + 88
         max_w = self.card_w - 100
         label = self.names[index]
-        if self.name_font.size(label)[0] > max_w:
-            while label and self.name_font.size(label + "…")[0] > max_w:
+        name_font = get_compatible_font(label, 15, role="ui")
+        if name_font.size(label)[0] > max_w:
+            while label and name_font.size(label + "...")[0] > max_w:
                 label = label[:-1]
-            label += "…"
-        text = self.name_font.render(label, True,
-                                     self.TEXT_COLOR if active else (176, 183, 210))
+            label += "..."
+        text = name_font.render(label, False,
+                                self.TEXT_COLOR if active else (176, 183, 210))
         mid = surf.get_height() // 2
         surf.blit(text, text.get_rect(midleft=(left, mid - 15)))
         self._card_score(surf, (left, mid + 17), active, self.scores[index])
@@ -461,7 +465,7 @@ class PlayerPanel:
         for char, color in parts:
             if not active:      # thẻ chờ lượt thì màu dịu đi
                 color = mix(color, (45, 50, 74), 0.35)
-            image = self.score_font.render(char, True, color)
+            image = self.score_font.render(char, False, color)
             surf.blit(image, image.get_rect(midleft=(x, y)))
             x += image.get_width() + 5
 

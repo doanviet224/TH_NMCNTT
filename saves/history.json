@@ -228,5 +228,15 @@
     "winner": "Player 1",
     "result": "player1_win",
     "turns": 9
+  },
+  {
+    "timestamp": "2026-12-20 21:49:27",
+    "opponent": "PVE",
+    "mode": "tictactoe",
+    "player1": "You",
+    "player2": "Computer",
+    "winner": "draw",
+    "result": "draw",
+    "turns": 9
   }
 ]

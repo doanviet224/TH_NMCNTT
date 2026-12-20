@@ -2,6 +2,7 @@ import pygame
 
 from config import BLUE, DARK, GRAY, GREEN, RED, TEXT_COLOR, WHITE, YELLOW
 from src.ui.buttons import Button
+from src.ui.font_manager import get_font, get_compatible_font
 
 
 class GameOverDialog:
@@ -21,13 +22,14 @@ class GameOverDialog:
         self.overlay = pygame.Surface((sw, sh), pygame.SRCALPHA)
         self.overlay.fill((0, 0, 0, 150))
 
-        self.title_font = pygame.font.SysFont("TimesNewRoman", 36, bold=True)
-        self.info_font = pygame.font.SysFont("TimesNewRoman", 26, bold=True)
-        self.moves_font = pygame.font.SysFont("TimesNewRoman", 24)
-
         self.is_draw = is_draw or winner is None
         self.winner = None if self.is_draw else winner
         self.moves = moves
+
+        self.title_font = get_font(22, role="title")
+        winner_probe = "Result: Draw" if self.is_draw else f"Winner: {self.winner}"
+        self.info_font = get_compatible_font(winner_probe, 17, role="ui")
+        self.moves_font = get_font(15, role="ui_reg")
         self.winner_text = "Result: Draw" if self.is_draw else self._format_winner_text(
             self.winner, self.info_font, self.info_rect.width - 24
         )

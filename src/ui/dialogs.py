@@ -2,6 +2,7 @@ import pygame
 
 from config import WHITE, YELLOW, DARK, GRAY, RED, BLUE
 from src.ui.buttons import Button
+from src.ui.font_manager import get_font, get_compatible_font
 
 
 class ConfirmDialog:
@@ -22,8 +23,8 @@ class ConfirmDialog:
         self.width = 460
         self.padding_x = 32
 
-        self.title_font = pygame.font.SysFont("TimesNewRoman", 32, bold=True)
-        self.msg_font = pygame.font.SysFont("TimesNewRoman", 22)
+        self.title_font = get_font(20, role="ui")
+        self.msg_font = get_compatible_font(message, 15, role="ui_reg")
 
         self.title = title
         self.lines = self._wrap_text(message, self.msg_font, self.width - 2 * self.padding_x)

@@ -2,6 +2,7 @@ import pygame
 
 from config import WHITE, YELLOW, DARK, GRAY, RED, GREEN
 from src.ui.buttons import Button, ToggleSwitch
+from src.ui.font_manager import get_font, get_compatible_font
 
 
 class PauseMenu:
@@ -24,8 +25,8 @@ class PauseMenu:
         self.overlay = pygame.Surface((sw, sh), pygame.SRCALPHA)
         self.overlay.fill((0, 0, 0, 150))
 
-        self.title_font = pygame.font.SysFont("TimesNewRoman", 36, bold=True)
-        self.label_font = pygame.font.SysFont("TimesNewRoman", 24, bold=True)
+        self.title_font = get_font(22, role="title")
+        self.label_font = get_font(16, role="ui")
 
         self.result = None  # None | "resume" | "exit"
 
