@@ -278,5 +278,15 @@
     "winner": "Player 2",
     "result": "player2_win",
     "turns": 10
+  },
+  {
+    "timestamp": "2026-12-21 15:33:13",
+    "opponent": "PVP",
+    "mode": "custom",
+    "player1": "Player 1",
+    "player2": "Player 2",
+    "winner": "Player 1",
+    "result": "player1_win",
+    "turns": 10
   }
 ]

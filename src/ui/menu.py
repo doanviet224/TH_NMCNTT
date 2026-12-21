@@ -391,10 +391,21 @@ class Menu:
             step(240, "win")
             switch(316, "infinite")
             switch(386, "block_ends")
-            for i, (name, color) in enumerate([("black", (20, 20, 20)), ("white", WHITE)]):
-                opt = OptionButton(name.capitalize(), (W - 270 + i * 130, 460), icon_color=color, sound=snd)
-                self.first_btns[name] = opt
-                items.append((opt, lambda n=name: self.set_option("first", n)))
+            first_options = [
+                ("black", "Player 1 (X)", RED),
+                ("white", "Player 2 (O)", YELLOW),
+            ]
+            for i, (key, label, color) in enumerate(first_options):
+                opt = OptionButton(
+                    label,
+                    (W - 390 + i * 185, 460),
+                    width = 175,
+                    size_text = 18,
+                    icon_color = color,
+                    sound = snd,
+                )
+                self.first_btns[key] = opt
+                items.append((opt, lambda n = key: self.set_option("first", n)))
             big(570, "PLAY", GREEN, self.play_custom)
 
         if self.page != "start":

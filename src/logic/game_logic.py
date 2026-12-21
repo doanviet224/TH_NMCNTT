@@ -14,6 +14,8 @@ class GameLogic:
         self.board = {}
         self.redo_stack = []
         self.turn_count = 0
+        first = config.get("first", "black")
+        self.first_player = 2 if first in ("white", 2, "p2", "O") else 1
         self.win_status = 0
         self.winning_line = []
         self.turn_time = config.get("turn_time", 30.0)
@@ -31,7 +33,9 @@ class GameLogic:
             self._paused_at = None
 
     def _current_player(self):
-        return 2 if self.turn_count % 2 == 1 else 1
+        if self.turn_count % 2 == 0:
+            return self.first_player
+        return 2 if self.first_player == 1 else 1
 
     def get_turn_info(self):
         current_player = self._current_player()
@@ -67,8 +71,9 @@ class GameLogic:
         if not (0 <= row < self.size and 0 <= col < self.size) or (row, col) in self.board:
             return
 
+        player = self._current_player()
         self.turn_count += 1
-        player = 1 if self.turn_count % 2 == 1 else 2
+        # player = 1 if self.turn_count % 2 == 1 else 2
         self.board[(row, col)] = player
         self.redo_stack.clear()
         self.turn_start_time = time.monotonic()
