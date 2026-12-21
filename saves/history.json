@@ -248,5 +248,35 @@
     "winner": "Player 1",
     "result": "player1_win",
     "turns": 5
+  },
+  {
+    "timestamp": "2026-12-21 15:16:16",
+    "opponent": "PVP",
+    "mode": "classic",
+    "player1": "Player 1",
+    "player2": "Player 2",
+    "winner": "Player 1",
+    "result": "player1_win",
+    "turns": 13
+  },
+  {
+    "timestamp": "2026-12-21 15:17:12",
+    "opponent": "PVP",
+    "mode": "custom",
+    "player1": "Player 1",
+    "player2": "Player 2",
+    "winner": "Player 1",
+    "result": "player1_win",
+    "turns": 9
+  },
+  {
+    "timestamp": "2026-12-21 15:18:53",
+    "opponent": "PVP",
+    "mode": "classic",
+    "player1": "Player 1",
+    "player2": "Player 2",
+    "winner": "Player 2",
+    "result": "player2_win",
+    "turns": 10
   }
 ]

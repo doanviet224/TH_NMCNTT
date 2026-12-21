@@ -3,6 +3,7 @@ import pygame
 from config import WHITE, YELLOW, DARK, GRAY, RED, BLUE
 from src.ui.buttons import Button
 from src.ui.font_manager import get_font, get_compatible_font
+from src.ui.panel import draw_pixel_panel, PANEL_BG, PANEL_BORDER
 
 
 class ConfirmDialog:
@@ -105,9 +106,7 @@ class ConfirmDialog:
         """Draw dimmed backdrop, dialog panel, text, and action buttons."""
         screen.blit(self.overlay, (0, 0))
 
-        pygame.draw.rect(screen, (15, 18, 50), self.shadow_rect, border_radius=16)
-        pygame.draw.rect(screen, DARK, self.rect, border_radius=16)
-        pygame.draw.rect(screen, GRAY, self.rect, width=2, border_radius=16)
+        draw_pixel_panel(screen, self.rect, bg=PANEL_BG, border=PANEL_BORDER, shadow_offset=8, radius=16)
 
         title_surf = self.title_font.render(self.title, True, YELLOW)
         screen.blit(title_surf, title_surf.get_rect(center=(self.rect.centerx, self.rect.top + 44)))

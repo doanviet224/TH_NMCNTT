@@ -6,9 +6,11 @@ from src.ui.font_manager import get_font, get_compatible_font
 try:
     from .buttons import Button, ToggleSwitch, OptionButton   # chạy trong package
     from src.utils.background import load_background
+    from src.ui.panel import draw_pixel_panel, draw_pixel_badge, PANEL_BG, PANEL_WELL, PANEL_BORDER, GOLD
 except ImportError:
     from buttons import Button, ToggleSwitch, OptionButton    # tui chạy trực tiếp để test
     load_background = lambda *args, **kwargs: None
+    from panel import draw_pixel_panel, draw_pixel_badge, PANEL_BG, PANEL_WELL, PANEL_BORDER, GOLD
 
 BG, WHITE, YELLOW = (30, 36, 100), (255, 255, 255), (255, 212, 62)
 GREEN, BLUE, PINK, PURPLE = (84, 205, 92), (72, 122, 246), (246, 106, 180), (160, 98, 242)
@@ -69,13 +71,49 @@ class Menu:
                 action()
                 break  # trang có thể đã đổi
 
+    def _panel_rect(self):
+        W = self.W
+        if self.page == "start":
+            pw = min(400, W - 40)
+            return pygame.Rect((W - pw) // 2, 305, pw, 400)
+        if self.page == "settings":
+            return pygame.Rect(20, 145, W - 40, 395)
+        if self.page == "custom":
+            return pygame.Rect(20, 145, W - 40, 515)
+        if self.page == "opponent":
+            pw = min(440, W - 40)
+            return pygame.Rect((W - pw) // 2, 240, pw, 235)
+        if self.page == "mode":
+            pw = min(440, W - 40)
+            return pygame.Rect((W - pw) // 2, 205, pw, 315)
+        pw = min(540, W - 40)
+        return pygame.Rect((W - pw) // 2, 165, pw, 450)
+
+    def _draw_row_strips(self, screen, panel):
+        row_ys = [195, 265, 338, 408, 481] if self.page == "settings" else [195, 265, 338, 408, 483]
+        for y in row_ys:
+            strip = pygame.Rect(panel.x + 12, y - 28, panel.width - 24, 56)
+            pygame.draw.rect(screen, PANEL_WELL, strip, border_radius=10)
+            pygame.draw.rect(screen, (36, 48, 104), strip, width=1, border_radius=10)
+
     def draw(self, screen):
         if self.bg_image is not None:
             screen.blit(self.bg_image, (0, 0))
         else:
             screen.fill(BG)
+
+        panel = self._panel_rect()
+        draw_pixel_panel(screen, panel, bg=PANEL_BG, border=PANEL_BORDER, shadow_offset=8, radius=16)
+
+        if self.page != "start":
+            header_rect = pygame.Rect(self.W // 2 - 190, 56, 380, 68)
+            draw_pixel_badge(screen, header_rect, bg=(42, 66, 158), border=GOLD, radius=12)
+            if self.page in ("settings", "custom"):
+                self._draw_row_strips(screen, panel)
+
         for text, pos, size, anchor in self._labels():
-            img = self._font(size).render(text, True, YELLOW if size > 100 else WHITE)
+            color = YELLOW if (size > 100 or (self.page != "start" and size == 56)) else WHITE
+            img = self._font(size).render(text, True, color)
             screen.blit(img, img.get_rect(**{anchor: pos}))
         if self.page == "names":
             self._draw_names(screen)

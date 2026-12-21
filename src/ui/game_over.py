@@ -3,6 +3,7 @@ import pygame
 from config import BLUE, DARK, GRAY, GREEN, RED, TEXT_COLOR, WHITE, YELLOW
 from src.ui.buttons import Button
 from src.ui.font_manager import get_font, get_compatible_font
+from src.ui.panel import draw_pixel_panel, PANEL_BG, PANEL_BORDER, GOLD
 
 
 class GameOverDialog:
@@ -89,9 +90,14 @@ class GameOverDialog:
 
     def draw(self, screen):
         screen.blit(self.overlay, (0, 0))
-        pygame.draw.rect(screen, (15, 18, 50), self.shadow_rect, border_radius=16)
-        pygame.draw.rect(screen, DARK, self.rect, border_radius=16)
-        pygame.draw.rect(screen, GRAY, self.rect, width=2, border_radius=16)
+        draw_pixel_panel(
+            screen,
+            self.rect,
+            bg=PANEL_BG,
+            border=GOLD if not self.is_draw else PANEL_BORDER,
+            shadow_offset=8,
+            radius=16,
+        )
 
         title_surf = self.title_font.render("GAME OVER", True, YELLOW)
         screen.blit(title_surf, title_surf.get_rect(center=(self.rect.centerx, self.rect.top + 48)))
