@@ -288,5 +288,25 @@
     "winner": "Player 1",
     "result": "player1_win",
     "turns": 10
+  },
+  {
+    "timestamp": "2026-12-21 16:09:39",
+    "opponent": "PVE",
+    "mode": "classic",
+    "player1": "You",
+    "player2": "Computer",
+    "winner": "Computer",
+    "result": "player2_win",
+    "turns": 12
+  },
+  {
+    "timestamp": "2026-12-21 16:09:57",
+    "opponent": "PVP",
+    "mode": "classic",
+    "player1": "Player 1",
+    "player2": "Player 2",
+    "winner": "Player 1",
+    "result": "player1_win",
+    "turns": 11
   }
 ]

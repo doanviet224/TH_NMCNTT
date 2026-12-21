@@ -2,6 +2,7 @@ import os
 
 import pygame
 from src.ui.font_manager import get_font, get_compatible_font
+from src.ui.panel import draw_pixel_piece
 from src.utils.background import load_background
 
 
@@ -21,6 +22,7 @@ class Renderer:
         self._xo_font_cache = {}
         self._xo_font_path = self._find_font_path()
         self._symbol_cache = {}
+        self._piece_cache = {}
         self._win_highlight_cache = None
         self.bg_image = load_background((board.WIDTH, board.HEIGHT))
 
@@ -150,6 +152,18 @@ class Renderer:
     def draw_pause_button(self, screen):
         self.board.pause_button.draw(screen)
 
+    def _get_piece_surface(self, player, cell_size):
+        key = (player, cell_size)
+        cached = self._piece_cache.get(key)
+        if cached is not None:
+            return cached
+        if len(self._piece_cache) > 32:
+            self._piece_cache.clear()
+        surf = pygame.Surface((cell_size, cell_size), pygame.SRCALPHA)
+        draw_pixel_piece(surf, pygame.Rect(0, 0, cell_size, cell_size), player, show_tile=True)
+        self._piece_cache[key] = surf
+        return surf
+
     # ---------- Vẽ quân cờ ----------
     def draw_XO(self, screen, board_data):
         b = self.board
@@ -163,14 +177,6 @@ class Renderer:
             else (((r, c), val) for r, row in enumerate(board_data) for c, val in enumerate(row))
         )
 
-        font_size = max(8, int(b.cell_size * self.FONT_RATIO))
-        font = self._get_xo_font(font_size)
-        t = max(1, int(b.cell_size * self.THICKNESS_RATIO))
-
-        # Nếu font thiếu ký tự thì rơi về chữ X / O thường
-        x_char = self.X_CHAR if self._has_glyph(font, self.X_CHAR) else "X"
-        o_char = self.O_CHAR if self._has_glyph(font, self.O_CHAR) else "O"
-
         for (r, c), val in cells:
             if val == 0:
                 continue
@@ -183,12 +189,8 @@ class Renderer:
             if not in_view:
                 continue
 
-            label = x_char if val == 1 else o_char
-            color = b.RED_COLOR if val == 1 else b.GOLD_COLOR
-
-            cx, cy = b.cell_to_center(r, c)
-            surf, bound = self._get_symbol(font, label, color, t)
-            screen.blit(surf, (int(cx - bound.centerx), int(cy - bound.centery)))
+            surf = self._get_piece_surface(val, b.cell_size)
+            screen.blit(surf, (lx, ty))
 
         screen.set_clip(None)
 
