@@ -2,6 +2,7 @@ import os
 
 import pygame
 from src.ui.font_manager import get_font, get_compatible_font
+from src.utils.background import load_background
 
 
 class Renderer:
@@ -21,6 +22,7 @@ class Renderer:
         self._xo_font_path = self._find_font_path()
         self._symbol_cache = {}
         self._win_highlight_cache = None
+        self.bg_image = load_background((board.WIDTH, board.HEIGHT))
 
     # ---------- Font ----------
     def _find_font_path(self):
@@ -221,7 +223,10 @@ class Renderer:
     def draw(self, screen, board_data=None, winning_cells=None):
         b = self.board
 
-        screen.fill(b.BG_COLOR)
+        if self.bg_image is not None:
+            screen.blit(self.bg_image, (0, 0))
+        else:
+            screen.fill(b.BG_COLOR)
 
         self.draw_border(screen)
         self.draw_board(screen)

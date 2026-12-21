@@ -5,8 +5,10 @@ from src.ui.font_manager import get_font, get_compatible_font
 
 try:
     from .buttons import Button, ToggleSwitch, OptionButton   # chạy trong package
+    from src.utils.background import load_background
 except ImportError:
     from buttons import Button, ToggleSwitch, OptionButton    # tui chạy trực tiếp để test
+    load_background = lambda *args, **kwargs: None
 
 BG, WHITE, YELLOW = (30, 36, 100), (255, 255, 255), (255, 212, 62)
 GREEN, BLUE, PINK, PURPLE = (84, 205, 92), (72, 122, 246), (246, 106, 180), (160, 98, 242)
@@ -28,6 +30,7 @@ class Menu:
 
     def __init__(self, screen, can_continue=False, sound_manager=None, settings=None, on_settings_change=None):
         self.W = screen.get_width()
+        self.bg_image = load_background(screen.get_size())
         self.exit_requested = False
         self.continue_requested = False     # True khi người chơi bấm CONTINUE
         self.can_continue = can_continue    # có trận đang dở để chơi tiếp không
@@ -67,7 +70,10 @@ class Menu:
                 break  # trang có thể đã đổi
 
     def draw(self, screen):
-        screen.fill(BG)
+        if self.bg_image is not None:
+            screen.blit(self.bg_image, (0, 0))
+        else:
+            screen.fill(BG)
         for text, pos, size, anchor in self._labels():
             img = self._font(size).render(text, True, YELLOW if size > 100 else WHITE)
             screen.blit(img, img.get_rect(**{anchor: pos}))
