@@ -5,7 +5,7 @@ from src.ui.buttons import Button
 
 
 class ConfirmDialog:
-    """Modal confirmation dialog rendered centered over the current screen."""
+    """Modal confirmation dialog rendered centered over the current screen"""
 
     def __init__(
         self,
