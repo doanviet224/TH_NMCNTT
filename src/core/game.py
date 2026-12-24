@@ -132,10 +132,6 @@ class Game:
                 if self.board is not None:
                     cell = self.board.handle_event(event)
 
-                    if self.board.exit_requested:
-                        self.board.exit_requested = False
-                        self.open_exit_match_dialog()
-                        continue
                     if self.board.pause_requested:
                         self.board.pause_requested = False
                         if not self.win_anim_active:
@@ -171,9 +167,16 @@ class Game:
                     self.pause_menu.handle_event(event)
                     if self.pause_menu.result == "resume":
                         self.close_pause_menu()
+                    elif self.pause_menu.result == "menu":
+                        self.pause_menu.result = None
+                        if self.dialog is None:
+                            self.open_exit_match_dialog()
+                            continue
                     elif self.pause_menu.result == "exit":
-                        self.pause_menu = None
-                        self.open_exit_match_dialog()
+                        self.pause_menu.result = None
+                        if self.dialog is None:
+                            self.open_exit_game_dialog()
+                            continue
 
             elif self.state == GAME_OVER:
                 if self.show_game_over_dialog and self.game_over_dialog is not None:
@@ -203,10 +206,6 @@ class Game:
                         continue
                     if self.board is not None:
                         self.board.handle_event(event)
-                        if self.board.exit_requested:
-                            self.board.exit_requested = False
-                            self.open_exit_match_dialog()
-                            continue
                         if self.board.pause_requested:
                             self.board.pause_requested = False
 
@@ -285,7 +284,6 @@ class Game:
         if self.board is None:
             return
         click_snd = self.sound_manager.get_sound("click")
-        self.board.exit_button.sound = click_snd
         self.board.pause_button.sound = click_snd
 
     def _play_end_sound(self, win_status):

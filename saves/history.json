@@ -308,5 +308,15 @@
     "winner": "Player 1",
     "result": "player1_win",
     "turns": 11
+  },
+  {
+    "timestamp": "2026-12-24 08:06:17",
+    "opponent": "PVP",
+    "mode": "classic",
+    "player1": "Player 1",
+    "player2": "Player 2",
+    "winner": "Player 1",
+    "result": "player1_win",
+    "turns": 13
   }
 ]

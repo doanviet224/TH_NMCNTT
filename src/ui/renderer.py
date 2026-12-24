@@ -146,9 +146,6 @@ class Renderer:
             text.get_rect(midright=(b.WIDTH - 10, b.HEIGHT // 2 + 20))
         )
 
-    def draw_exit_button(self, screen):
-        self.board.exit_button.draw(screen)
-
     def draw_pause_button(self, screen):
         self.board.pause_button.draw(screen)
 
@@ -234,7 +231,6 @@ class Renderer:
         self.draw_board(screen)
         # self.draw_mouse_pos(screen)
         # self.draw_cell_info(screen)
-        self.draw_exit_button(screen)
         self.draw_pause_button(screen)
 
         if winning_cells:
