@@ -1,4 +1,5 @@
 import pygame
+from src.ui.font_manager import get_font, get_compatible_font
 
 
 class Button:
@@ -13,10 +14,8 @@ class Button:
         self.click_area = pygame.Rect(
             (pos[0], pos[1]), (width, height + elevate))
 
-        if font is None:
-            self.font = pygame.font.Font(None, size_text)
-        else:
-            self.font = pygame.font.SysFont(font, size_text)
+        px_size = max(11, int(size_text * 0.65))
+        self.font = get_compatible_font(text, px_size, role = "ui")
 
         self.disable = disable
         self.is_pressed = False
@@ -91,13 +90,10 @@ class ToggleSwitch:
         self.off_color = (35, 75, 150)
         self.knob_color = (255, 255, 255)
         self.sound = sound
-        if font is None:
-            self.font = pygame.font.Font(None, 24)
-        else:
-            self.font = pygame.font.SysFont(font, 20, bold=True)
+        self.font = get_font(14, role="ui")
 
-        self.on_text = self.font.render("ON", True, (255, 255, 255))
-        self.off_text = self.font.render("OFF", True, (185, 210, 255))
+        self.on_text = self.font.render("ON", False, (255, 255, 255))
+        self.off_text = self.font.render("OFF", False, (185, 210, 255))
 
     def _lerp_color(self, c1, c2, t):
         return tuple(int(c1[i] + (c2[i] - c1[i]) * t) for i in range(3))

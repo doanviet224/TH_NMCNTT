@@ -44,18 +44,13 @@ class InputHandler:
         b = self.board
 
         ###################################
-        # Kiểm tra click nút thoát & nút pause
-        if b.exit_button.is_click(event):
-            b.exit_requested = True
-            return
+        # Kiểm tra click nút pause
         if b.pause_button.is_click(event):
             b.pause_requested = True
             return
         ###################################
 
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if b.exit_button.click_area.collidepoint(event.pos):
-                return
             if b.pause_button.click_area.collidepoint(event.pos):
                 return
 

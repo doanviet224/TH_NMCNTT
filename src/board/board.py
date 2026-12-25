@@ -55,10 +55,8 @@ class Board:
         self.input_handler = InputHandler(self)
         self.renderer = Renderer(self)
 
-        self.exit_requested = False
-        self.exit_button = Button("< BACK", 110, 44, (16, 16), (96, 108, 200), size_text=24)
         self.pause_requested = False
-        self.pause_button = Button("PAUSE", 110, 44, (140, 16), (255, 150, 46), size_text=24)
+        self.pause_button = Button("PAUSE", 110, 44, (16, 16), (255, 150, 46), size_text=24)
 
     def pos_to_cell(self, pos):
         mx, my = pos
@@ -90,8 +88,8 @@ class Board:
     def update(self, dt):
         self.input_handler.update(dt)
 
-    def draw(self, screen, board_data=None):
-        self.renderer.draw(screen, board_data)
+    def draw(self, screen, board_data=None, winning_cells=None):
+        self.renderer.draw(screen, board_data, winning_cells=winning_cells)
 
     def run_frame(self, screen, events, dt, board_data=None):
         for event in events:
@@ -154,8 +152,6 @@ def test_board():
         board.update(dt)
         board.draw(screen, game_logic.board)
         hud.draw(screen, game_logic.get_turn_info())
-        if board.exit_requested:
-            running = False
 
         pygame.display.flip()
 

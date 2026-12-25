@@ -1,22 +1,52 @@
 {
   "Player 1": {
-    "wins": 3,
-    "losses": 0,
+    "wins": 10,
+    "losses": 1,
     "draws": 0
   },
   "Player 2": {
-    "wins": 0,
-    "losses": 3,
+    "wins": 1,
+    "losses": 12,
     "draws": 0
   },
   "You": {
-    "wins": 1,
+    "wins": 2,
+    "losses": 3,
+    "draws": 3
+  },
+  "Computer": {
+    "wins": 3,
+    "losses": 3,
+    "draws": 3
+  },
+  "a": {
+    "wins": 4,
     "losses": 0,
     "draws": 0
   },
-  "Computer": {
+  "b": {
     "wins": 0,
+    "losses": 2,
+    "draws": 0
+  },
+  "3": {
+    "wins": 6,
     "losses": 1,
+    "draws": 1
+  },
+  "5": {
+    "wins": 1,
+    "losses": 2,
+    "draws": 1
+  },
+  "4": {
+    "wins": 0,
+    "losses": 4,
+    "draws": 0
+  },
+  "Bi": {
+    "wins": 1,
+    "losses": 0,
     "draws": 0
   }
 }

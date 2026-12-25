@@ -2,6 +2,8 @@ import pygame
 
 from config import BLUE, DARK, GRAY, GREEN, RED, TEXT_COLOR, WHITE, YELLOW
 from src.ui.buttons import Button
+from src.ui.font_manager import get_font, get_compatible_font
+from src.ui.panel import draw_pixel_panel, PANEL_BG, PANEL_BORDER, GOLD
 
 
 class GameOverDialog:
@@ -21,18 +23,32 @@ class GameOverDialog:
         self.overlay = pygame.Surface((sw, sh), pygame.SRCALPHA)
         self.overlay.fill((0, 0, 0, 150))
 
-        self.title_font = pygame.font.SysFont("TimesNewRoman", 36, bold=True)
-        self.info_font = pygame.font.SysFont("TimesNewRoman", 26, bold=True)
-        self.moves_font = pygame.font.SysFont("TimesNewRoman", 24)
-
         self.is_draw = is_draw or winner is None
         self.winner = None if self.is_draw else winner
         self.moves = moves
+
+        self.title_font = get_font(22, role="title")
+        winner_probe = "Result: Draw" if self.is_draw else f"Winner: {self.winner}"
+        self.info_font = get_compatible_font(winner_probe, 17, role="ui")
+        self.moves_font = get_font(15, role="ui_reg")
         self.winner_text = "Result: Draw" if self.is_draw else self._format_winner_text(
             self.winner, self.info_font, self.info_rect.width - 24
         )
         self.moves_text = f"Moves: {moves}"
-        self.result = None  # None | "replay" | "menu" | "exit"
+        self.result = None  # None | "replay" | "menu" | "exit" | "close"
+
+        self.close_btn = Button(
+            "X",
+            34,
+            34,
+            (self.rect.right - 46, self.rect.top + 12),
+            GRAY,
+            font="TimesNewRoman",
+            size_text=20,
+            border_radius=10,
+            elevate=3,
+            sound=sound,
+        )
 
         gap = 16
         btn_w = (self.width - 2 * self.padding_x - 2 * gap) // 3
@@ -47,6 +63,7 @@ class GameOverDialog:
         self.exit_btn = Button("Exit game", btn_w, btn_h, (start_x + 2 * (btn_w + gap), btn_y), RED,
                                font="TimesNewRoman", size_text=22, sound=sound)
         self._buttons = (
+            (self.close_btn, "close"),
             (self.replay_btn, "replay"),
             (self.menu_btn, "menu"),
             (self.exit_btn, "exit"),
@@ -63,6 +80,9 @@ class GameOverDialog:
         return f"{prefix}{name}..."
 
     def handle_event(self, event):
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            self.result = "close"
+            return
         for button, action in self._buttons:
             if button.is_click(event):
                 self.result = action
@@ -70,9 +90,14 @@ class GameOverDialog:
 
     def draw(self, screen):
         screen.blit(self.overlay, (0, 0))
-        pygame.draw.rect(screen, (15, 18, 50), self.shadow_rect, border_radius=16)
-        pygame.draw.rect(screen, DARK, self.rect, border_radius=16)
-        pygame.draw.rect(screen, GRAY, self.rect, width=2, border_radius=16)
+        draw_pixel_panel(
+            screen,
+            self.rect,
+            bg=PANEL_BG,
+            border=GOLD if not self.is_draw else PANEL_BORDER,
+            shadow_offset=8,
+            radius=16,
+        )
 
         title_surf = self.title_font.render("GAME OVER", True, YELLOW)
         screen.blit(title_surf, title_surf.get_rect(center=(self.rect.centerx, self.rect.top + 48)))

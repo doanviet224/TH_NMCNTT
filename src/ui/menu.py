@@ -2,12 +2,23 @@ import math
 import random
 
 import pygame
+from src.ui.font_manager import get_font, get_compatible_font
 
 # Class Button (nút ảnh) của Gia Khanh trong buttons.py
 try:
+<<<<<<< HEAD
     from .buttons import Button as ImageButton  # khi chạy như package
 except ImportError:
     from buttons import Button as ImageButton   # khi chạy trực tiếp menu.py
+=======
+    from .buttons import Button, ToggleSwitch, OptionButton   # chạy trong package
+    from src.utils.background import load_background
+    from src.ui.panel import draw_pixel_panel, draw_pixel_badge, PANEL_BG, PANEL_WELL, PANEL_BORDER, GOLD
+except ImportError:
+    from buttons import Button, ToggleSwitch, OptionButton    # tui chạy trực tiếp để test
+    load_background = lambda *args, **kwargs: None
+    from panel import draw_pixel_panel, draw_pixel_badge, PANEL_BG, PANEL_WELL, PANEL_BORDER, GOLD
+>>>>>>> main
 
 # ----------------------------------------------------------------------------
 # THEME  (màu nền giống Block Blast: xanh navy-tím + khối màu bóng 3D)
@@ -21,6 +32,7 @@ SHADOW = (12, 14, 44)
 WHITE = (255, 255, 255)
 TEXT_DIM = (160, 172, 228)
 
+<<<<<<< HEAD
 RED = (240, 74, 86)
 ORANGE = (255, 150, 46)
 YELLOW = (255, 212, 62)
@@ -54,6 +66,17 @@ SIZE_MAX = 25  # kích thước bàn tối đa ở Custom (cũng là số quân 
 
 HEADERS = {"opponent": "OPPONENT", "mode": "MODE", "custom": "CUSTOM"}
 BACK_OF = {"opponent": "start", "mode": "opponent", "custom": "mode"}
+=======
+SIZE_MIN, SIZE_MAX, WIN_MIN = 4, 25, 3
+TIMER_OPTIONS = (30, 60, 90, 120, None)
+BACK = {"opponent": "start", "names": "opponent", "mode": "names", "custom": "mode",
+        "settings": "start"}
+NAME_MAX = 50   # số ký tự tối đa của tên
+_ROOT_DIR = Path(__file__).resolve().parents[2]
+_DEFAULT_CLICK = _ROOT_DIR / "assets" / "sounds" / "click.wav"
+CLICK_SOUND = str(_DEFAULT_CLICK if _DEFAULT_CLICK.is_file()
+                  else Path(__file__).resolve().parent / "game-start-sound-effect.mp3")
+>>>>>>> main
 
 
 # ----------------------------------------------------------------------------
@@ -62,9 +85,28 @@ BACK_OF = {"opponent": "start", "mode": "opponent", "custom": "mode"}
 def lerp(a, b, t):
     return a + (b - a) * t
 
+<<<<<<< HEAD
 
 def mix(c1, c2, t):
     return tuple(int(lerp(a, b, t)) for a, b in zip(c1, c2))
+=======
+    def __init__(self, screen, can_continue=False, sound_manager=None, settings=None, on_settings_change=None):
+        self.W = screen.get_width()
+        self.bg_image = load_background(screen.get_size())
+        self.exit_requested = False
+        self.continue_requested = False     # True khi người chơi bấm CONTINUE
+        self.can_continue = can_continue    # có trận đang dở để chơi tiếp không
+        self.sound_manager = sound_manager
+        self.on_settings_change = on_settings_change
+
+        settings = settings or {}
+        self.sound_on = bool(settings.get("sound_on", True))
+        self.sfx_volume = float(settings.get("sfx_volume", 0.5))
+        self.music_on = bool(settings.get("music_on", True))
+        self.music_volume = float(settings.get("music_volume", 0.3))
+        raw_turn_time = settings["turn_time"] if "turn_time" in settings else 30
+        self.turn_time = raw_turn_time if raw_turn_time in TIMER_OPTIONS else 30
+>>>>>>> main
 
 
 def shade(color, f):
@@ -271,6 +313,7 @@ class Stepper:
         elif e.type == pygame.MOUSEBUTTONUP and e.button == 1:
             self.dir = 0
 
+<<<<<<< HEAD
     def update(self, dt, mouse):
         if self.disabled:
             self.dir = 0
@@ -287,6 +330,58 @@ class Stepper:
                 while self.rep >= 0.07:
                     self.rep -= 0.07
                     self.set(self.value + self.dir)
+=======
+    def _panel_rect(self):
+        W = self.W
+        if self.page == "start":
+            pw = min(400, W - 40)
+            return pygame.Rect((W - pw) // 2, 305, pw, 400)
+        if self.page == "settings":
+            return pygame.Rect(20, 145, W - 40, 395)
+        if self.page == "custom":
+            return pygame.Rect(20, 145, W - 40, 515)
+        if self.page == "opponent":
+            pw = min(440, W - 40)
+            return pygame.Rect((W - pw) // 2, 240, pw, 235)
+        if self.page == "mode":
+            pw = min(440, W - 40)
+            return pygame.Rect((W - pw) // 2, 205, pw, 315)
+        pw = min(540, W - 40)
+        return pygame.Rect((W - pw) // 2, 165, pw, 450)
+
+    def _draw_row_strips(self, screen, panel):
+        row_ys = [195, 265, 338, 408, 481] if self.page == "settings" else [195, 265, 338, 408, 483]
+        for y in row_ys:
+            strip = pygame.Rect(panel.x + 12, y - 28, panel.width - 24, 56)
+            pygame.draw.rect(screen, PANEL_WELL, strip, border_radius=10)
+            pygame.draw.rect(screen, (36, 48, 104), strip, width=1, border_radius=10)
+
+    def draw(self, screen):
+        if self.bg_image is not None:
+            screen.blit(self.bg_image, (0, 0))
+        else:
+            screen.fill(BG)
+
+        panel = self._panel_rect()
+        draw_pixel_panel(screen, panel, bg=PANEL_BG, border=PANEL_BORDER, shadow_offset=8, radius=16)
+
+        if self.page != "start":
+            header_rect = pygame.Rect(self.W // 2 - 190, 56, 380, 68)
+            draw_pixel_badge(screen, header_rect, bg=(42, 66, 158), border=GOLD, radius=12)
+            if self.page in ("settings", "custom"):
+                self._draw_row_strips(screen, panel)
+
+        for text, pos, size, anchor in self._labels():
+            color = YELLOW if (size > 100 or (self.page != "start" and size == 56)) else WHITE
+            img = self._font(size).render(text, True, color)
+            screen.blit(img, img.get_rect(**{anchor: pos}))
+        if self.page == "names":
+            self._draw_names(screen)
+        for widget, _ in self.items:
+            widget.draw(screen)
+        if self.page == "start" and not self.can_continue:
+            self._draw_gray(screen, self.items[1][0])   # CONTINUE: xám khi không có trận dở
+>>>>>>> main
 
     def draw(self, surf):
         if self.disabled:
@@ -405,6 +500,7 @@ class Menu:
         self.confirm = False  # đang hiện hộp xác nhận thoát?
         self._build()
 
+<<<<<<< HEAD
     # ---------------- dựng giao diện ----------------
     def _build(self):
         W, H = self.screen.get_size()
@@ -435,6 +531,93 @@ class Menu:
             MenuButton((x, y, self.bw, h), "START", GREEN, font(38 * s), lambda: self._goto("opponent")),
             MenuButton((x, y + h + int(26 * s), self.bw, exit_h), "EXIT", RED, font(28 * s), self._ask_quit),
         ]
+=======
+    def back(self):
+        if self.page == "start":
+            self.exit_requested = True
+        else:
+            self.go(BACK[self.page])
+
+    def set_can_continue(self, value):
+        """game.py gọi khi có / hết trận đang dở: bật hoặc tắt nút CONTINUE."""
+        self.can_continue = value
+        if self.page == "start":
+            self._build()
+
+    def request_continue(self):
+        self.continue_requested = True
+
+    def pick_opponent(self, who):
+        self.opponent = who
+        self.go("names")
+
+    def finish(self, mode, size, win):
+        name1, name2 = self._final_names()
+        self._config = {"opponent": self.opponent, "name1": name1, "name2": name2, "mode": mode, "size": size, "win": win,
+                        "first": self.first, "infinite": self.infinite and mode == "custom",
+                        "block_ends": self.block_ends and mode == "custom",
+                        "turn_time": self.turn_time}
+
+    def change(self, key, delta):
+        if key == "size":
+            if self.infinite:
+                return
+            self.size = max(SIZE_MIN, min(SIZE_MAX, self.size + delta))
+        elif key in ("sfx_volume", "music_volume"):
+            cur = getattr(self, key)
+            new_val = round(max(0.0, min(1.0, cur + delta * 0.1)), 2)
+            setattr(self, key, new_val)
+            self._notify_settings_change()
+            return
+        elif key == "turn_time":
+            idx = TIMER_OPTIONS.index(self.turn_time) if self.turn_time in TIMER_OPTIONS else 0
+            self.turn_time = TIMER_OPTIONS[(idx + delta) % len(TIMER_OPTIONS)]
+            self._notify_settings_change()
+            return
+        else:
+            self.win += delta
+        self._clamp()
+
+    def set_option(self, key, value):
+        setattr(self, key, value)
+        if key in ("sound_on", "music_on", "turn_time"):
+            self._notify_settings_change()
+        self._clamp()
+        self._sync()
+
+    def get_audio_settings(self):
+        return {
+            "sound_on": self.sound_on,
+            "sfx_volume": self.sfx_volume,
+            "music_on": self.music_on,
+            "music_volume": self.music_volume,
+        }
+
+    def get_settings(self):
+        settings = self.get_audio_settings()
+        settings["turn_time"] = self.turn_time
+        return settings
+
+    def sync_audio_settings(self, settings):
+        """Đồng bộ lại UI settings khi thay đổi từ PauseMenu."""
+        self.sound_on = bool(settings.get("sound_on", self.sound_on))
+        self.sfx_volume = float(settings.get("sfx_volume", self.sfx_volume))
+        self.music_on = bool(settings.get("music_on", self.music_on))
+        self.music_volume = float(settings.get("music_volume", self.music_volume))
+        if "turn_time" in settings and settings["turn_time"] in TIMER_OPTIONS:
+            self.turn_time = settings["turn_time"]
+        if self.page == "settings":
+            self._build()
+
+    def _notify_settings_change(self):
+        settings = self.get_settings()
+        if self.sound_manager is not None:
+            self.sound_manager.apply_settings(settings)
+        elif self.click_sound:
+            self.click_sound.set_volume(self.sfx_volume if self.sound_on else 0)
+        if self.on_settings_change is not None:
+            self.on_settings_change(settings)
+>>>>>>> main
 
     def _build_quit(self):
         s = self.s
@@ -575,8 +758,32 @@ class Menu:
         for w in list(self._active_widgets()):
             w.handle(e)
 
+<<<<<<< HEAD
     def _active_widgets(self):
         return self.screens["quit"] if self.confirm else self.screens[self.state]
+=======
+    def _draw_names(self, screen):
+        hints = self._final_names_hint()
+        for i, rect in enumerate(self._boxes()):
+            pygame.draw.rect(screen, (20, 24, 70), rect, border_radius=12)
+            border = YELLOW if i == self.active else GRAY
+            pygame.draw.rect(screen, border, rect, width=3, border_radius=12)
+            text = self.names[i]
+            label = text or hints[i]
+            img = get_compatible_font(label, 18, role="ui").render(label, False, WHITE if text else GRAY)
+            shown = min(img.get_width(), rect.width - 28)       # tên dài hơn ô thì chỉ hiện phần cuối
+            area = pygame.Rect(img.get_width() - shown, 0, shown, img.get_height())
+            screen.blit(img, (rect.x + 14, rect.centery - img.get_height() // 2), area)
+            if i == self.active and (pygame.time.get_ticks() // 500) % 2 == 0:
+                cx = rect.x + 14 + (shown if text else 0) + 2
+                pygame.draw.line(screen, WHITE, (cx, rect.y + 12), (cx, rect.bottom - 12), 2)
+        err = self._name_error()
+        self.next_btn.disable = err is not None     # trùng tên thì khóa nút NEXT
+        if err:
+            last = self._boxes()[-1]
+            img = get_compatible_font(err, 14, role="ui").render(err, False, RED)
+            screen.blit(img, img.get_rect(midtop=(self.W // 2, last.bottom + 46)))
+>>>>>>> main
 
     def update(self, dt):
         self.t += dt
@@ -586,6 +793,7 @@ class Menu:
         for w in self._active_widgets():
             w.update(dt, mouse)
 
+<<<<<<< HEAD
     def _draw_quit(self, surf):
         dim = pygame.Surface((self.W, self.H), pygame.SRCALPHA)
         dim.fill((8, 10, 34, 175))
@@ -623,6 +831,17 @@ class Menu:
         for i in range(n):
             bounce = abs(math.sin(self.t * 3 + i * 0.7)) * 14 * s
             draw_block(surf, (x0 + i * (size + int(8 * s)), by - bounce, size, size), BLOCK_COLORS[i], 8)
+=======
+    def _font(self, size):
+        if size not in self._fonts:
+            px_size = max(11, int(size * 0.66))
+            self._fonts[size] = get_font(px_size, role = "ui")
+        return self._fonts[size]
+
+    def _build(self):
+        W, items, snd = self.W, [], self.click_sound
+        self.size_btns, self.first_btns, self.timer_btns = [], {}, []
+>>>>>>> main
 
     def _draw_header(self, surf, text):
         s = self.s
@@ -633,6 +852,7 @@ class Menu:
         for i in range(n):
             draw_block(surf, (x0 + i * (size + 6), cy + int(44 * s), size, size), BLOCK_COLORS[i], 4)
 
+<<<<<<< HEAD
     def _draw_panel(self, surf):
         p = self.panel
         pygame.draw.rect(surf, SHADOW, p.move(0, 8), border_radius=24)
@@ -642,6 +862,13 @@ class Menu:
         for i in range(1, 5):
             y = p.y + i * rh
             pygame.draw.line(surf, PANEL_EDGE, (p.x + 22, y), (p.right - 22, y), 1)
+=======
+        def step(y, key, left_text="-", right_text="+"):
+            minus = Button(left_text, 50, 50, (W - 210, y), ORANGE, size_text=36, sound=snd)
+            plus = Button(right_text, 50, 50, (W - 80, y), GREEN, size_text=36, sound=snd)
+            items.extend([(minus, lambda: self.change(key, -1)), (plus, lambda: self.change(key, 1))])
+            return [minus, plus]
+>>>>>>> main
 
     def draw(self):
         surf = self.screen
@@ -678,6 +905,7 @@ class Menu:
             pygame.display.flip()
         return self.result
 
+<<<<<<< HEAD
 
 def run_menu(screen=None, clock=None):
     """Chạy menu, trả về dict cấu hình (xem docstring đầu file) hoặc None nếu thoát."""
@@ -686,6 +914,84 @@ def run_menu(screen=None, clock=None):
         screen = pygame.display.set_mode((540, 720), pygame.RESIZABLE)
         pygame.display.set_caption("K-7")
     return Menu(screen, clock).run()
+=======
+        elif self.page == "settings":
+            switch(173, "sound_on")
+            step(240, "sfx_volume")
+            switch(316, "music_on")
+            step(383, "music_volume")
+            self.timer_btns = step(456, "turn_time", "<", ">")
+
+        elif self.page == "opponent":
+            big(280, "PVE - vs Computer", BLUE, lambda: self.pick_opponent("PVE"))
+            big(370, "PVP - 2 Players", PINK, lambda: self.pick_opponent("PVP"))
+
+        elif self.page == "names":
+            big(520, "NEXT", GREEN, self._next)
+            self.next_btn = items[-1][0]
+
+        elif self.page == "mode":
+            big(240, "TIC TAC TOE", GREEN, lambda: self.finish("tictactoe", 3, 3))
+            big(330, "CLASSIC", BLUE, lambda: self.finish("classic", 15, 5))
+            big(420, "CUSTOM", PURPLE, lambda: self.go("custom"))
+
+        else:  # custom
+            self.size_btns = step(170, "size")
+            step(240, "win")
+            switch(316, "infinite")
+            switch(386, "block_ends")
+            first_options = [
+                ("black", "Player 1 (X)", RED),
+                ("white", "Player 2 (O)", YELLOW),
+            ]
+            for i, (key, label, color) in enumerate(first_options):
+                opt = OptionButton(
+                    label,
+                    (W - 390 + i * 185, 460),
+                    width = 175,
+                    size_text = 18,
+                    icon_color = color,
+                    sound = snd,
+                )
+                self.first_btns[key] = opt
+                items.append((opt, lambda n = key: self.set_option("first", n)))
+            big(570, "PLAY", GREEN, self.play_custom)
+
+        if self.page != "start":
+            items.append((Button("< BACK", 110, 44, (16, 16), GRAY, size_text=24, sound=snd), self.back))
+
+        self.items = items
+        self._sync()
+
+    def _labels(self):
+        W = self.W
+        if self.page == "start":
+            return [("K-7", (W // 2, 200), 150, "center")]
+        labels = [(self.page.upper(), (W // 2, 90), 56, "center")]
+        if self.page == "settings":
+            rows = [("Sound Effects", 195), ("SFX Volume", 265),
+                    ("Background Music", 338), ("Music Volume", 408),
+                    ("Turn Timer", 481)]
+            timer_text = "None" if self.turn_time is None else f"{self.turn_time}s"
+            labels += [(name, (40, y), 24, "midleft") for name, y in rows]
+            labels += [(f"{round(self.sfx_volume * 100)}%", (W - 120, 265), 28, "center"),
+                       (f"{round(self.music_volume * 100)}%", (W - 120, 408), 28, "center"),
+                       (timer_text, (W - 120, 481), 28, "center")]
+        if self.page == "names":
+            rows = [("Your name (X)", 242)] if self.opponent == "PVE" else \
+                   [("Player 1 (X)", 202), ("Player 2 (O)", 322)]
+            labels += [(t, (W // 2 - 170, y), 24, "midleft") for t, y in rows]
+            note = ("Note: your name must be different from \"Computer\"." if self.opponent == "PVE"
+                    else "Note: the two names must be different.")
+            labels.append((note, (W // 2, self._boxes()[-1].bottom + 16), 20, "midtop"))
+        if self.page == "custom":
+            rows = [("Board size", 195), ("Win in a row", 265), ("Infinite", 338),
+                    ("Block both ends", 408), ("First move", 483)]
+            labels += [(name, (40, y), 24, "midleft") for name, y in rows]
+            labels += [("INF" if self.infinite else str(self.size), (W - 120, 195), 28, "center"),
+                       (str(self.win), (W - 120, 265), 28, "center")]
+        return labels
+>>>>>>> main
 
 
 if __name__ == "__main__":

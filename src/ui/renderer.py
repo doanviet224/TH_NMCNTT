@@ -1,6 +1,9 @@
 import os
 
 import pygame
+from src.ui.font_manager import get_font, get_compatible_font
+from src.ui.panel import draw_pixel_piece
+from src.utils.background import load_background
 
 
 class Renderer:
@@ -15,10 +18,13 @@ class Renderer:
 
     def __init__(self, board):
         self.board = board
-        self.font = pygame.font.Font(None, 32)  # font cho text debug
+        self.font = get_font(18, role="ui_reg")
         self._xo_font_cache = {}
         self._xo_font_path = self._find_font_path()
         self._symbol_cache = {}
+        self._piece_cache = {}
+        self._win_highlight_cache = None
+        self.bg_image = load_background((board.WIDTH, board.HEIGHT))
 
     # ---------- Font ----------
     def _find_font_path(self):
@@ -140,11 +146,20 @@ class Renderer:
             text.get_rect(midright=(b.WIDTH - 10, b.HEIGHT // 2 + 20))
         )
 
-    def draw_exit_button(self, screen):
-        self.board.exit_button.draw(screen)
-
     def draw_pause_button(self, screen):
         self.board.pause_button.draw(screen)
+
+    def _get_piece_surface(self, player, cell_size):
+        key = (player, cell_size)
+        cached = self._piece_cache.get(key)
+        if cached is not None:
+            return cached
+        if len(self._piece_cache) > 32:
+            self._piece_cache.clear()
+        surf = pygame.Surface((cell_size, cell_size), pygame.SRCALPHA)
+        draw_pixel_piece(surf, pygame.Rect(0, 0, cell_size, cell_size), player, show_tile=True)
+        self._piece_cache[key] = surf
+        return surf
 
     # ---------- Vẽ quân cờ ----------
     def draw_XO(self, screen, board_data):
@@ -159,14 +174,6 @@ class Renderer:
             else (((r, c), val) for r, row in enumerate(board_data) for c, val in enumerate(row))
         )
 
-        font_size = max(8, int(b.cell_size * self.FONT_RATIO))
-        font = self._get_xo_font(font_size)
-        t = max(1, int(b.cell_size * self.THICKNESS_RATIO))
-
-        # Nếu font thiếu ký tự thì rơi về chữ X / O thường
-        x_char = self.X_CHAR if self._has_glyph(font, self.X_CHAR) else "X"
-        o_char = self.O_CHAR if self._has_glyph(font, self.O_CHAR) else "O"
-
         for (r, c), val in cells:
             if val == 0:
                 continue
@@ -179,27 +186,55 @@ class Renderer:
             if not in_view:
                 continue
 
-            label = x_char if val == 1 else o_char
-            color = b.RED_COLOR if val == 1 else b.GOLD_COLOR
+            surf = self._get_piece_surface(val, b.cell_size)
+            screen.blit(surf, (lx, ty))
 
-            cx, cy = b.cell_to_center(r, c)
-            surf, bound = self._get_symbol(font, label, color, t)
-            screen.blit(surf, (int(cx - bound.centerx), int(cy - bound.centery)))
+        screen.set_clip(None)
+
+    def _get_win_highlight_surface(self, cell_size):
+        if self._win_highlight_cache is None or self._win_highlight_cache[0] != cell_size:
+            surf = pygame.Surface((cell_size, cell_size), pygame.SRCALPHA)
+            surf.fill((255, 212, 62, 90))
+            self._win_highlight_cache = (cell_size, surf)
+        return self._win_highlight_cache[1]
+
+    def draw_winning_highlights(self, screen, winning_cells):
+        b = self.board
+        clip_rect = pygame.Rect(b.board_left, b.board_top, b.board_px, b.board_px)
+        screen.set_clip(clip_rect)
+
+        fill_surf = self._get_win_highlight_surface(b.cell_size)
+        border_w = max(2, b.cell_size // 12)
+
+        for r, c in winning_cells:
+            (lx, ty), (rx, by) = b.cell_to_rect(r, c)
+            in_view = (rx > b.board_left and lx < b.board_left + b.board_px and
+                       by > b.board_top  and ty < b.board_top  + b.board_px)
+            if not in_view:
+                continue
+            cell_rect = pygame.Rect(lx, ty, b.cell_size, b.cell_size)
+            screen.blit(fill_surf, cell_rect.topleft)
+            pygame.draw.rect(screen, (255, 212, 62), cell_rect, width=border_w)
 
         screen.set_clip(None)
 
     # ---------- Main draw ----------
-    def draw(self, screen, board_data=None):
+    def draw(self, screen, board_data=None, winning_cells=None):
         b = self.board
 
-        screen.fill(b.BG_COLOR)
+        if self.bg_image is not None:
+            screen.blit(self.bg_image, (0, 0))
+        else:
+            screen.fill(b.BG_COLOR)
 
         self.draw_border(screen)
         self.draw_board(screen)
         # self.draw_mouse_pos(screen)
         # self.draw_cell_info(screen)
-        self.draw_exit_button(screen)
         self.draw_pause_button(screen)
+
+        if winning_cells:
+            self.draw_winning_highlights(screen, winning_cells)
 
         if board_data is not None:
             self.draw_XO(screen, board_data)

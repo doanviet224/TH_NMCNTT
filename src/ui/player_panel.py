@@ -4,6 +4,11 @@ import random
 
 import pygame
 
+try:
+    from .font_manager import get_compatible_font, get_font
+except ImportError:
+    from src.ui.font_manager import get_compatible_font, get_font
+
 SS = 4          # độ phóng khi dựng hình tĩnh (để mép mịn, không nhòe)
 LIVE_SS = 3     # độ phóng cho viền đếm giờ (vẽ lại mỗi frame)
 
@@ -165,7 +170,7 @@ class ActionButton:
 
         # nội dung (icon + chữ) dựng một lần, màu trắng để tô lại mỗi frame
         icon = arrow_icon(22, flip)
-        text = font.render(label, True, (255, 255, 255))
+        text = font.render(label, False, (255, 255, 255))
         gap = 8
         parts = [text, icon] if flip else [icon, text]
         content = new_surface(icon.get_width() + gap + text.get_width(),
@@ -250,17 +255,19 @@ class PlayerPanel:
     SYMBOL_THICKNESS = 2
 
     def __init__(self, name1="Player 1", name2="Player 2", board_left=300,
-                 screen_height=800, turn_time=10.0, loop=True):
+                 screen_height=800, turn_time=10.0, loop=True, scores=None):
         self.names = (name1, name2)
         self.symbols = ("X", "O")
         self.colors = (self.X_COLOR, self.O_COLOR)
+        if scores is None:
+            self.scores = [(0, 0, 0), (0, 0, 0)]
+        else:
+            self.scores = [tuple(scores[0]), tuple(scores[1])]
         self.center_x = max(100, (board_left - 10) // 2)
         self.center_y = screen_height // 2
         self.card_w = max(180, min(260, board_left - 36))
 
-        fonts = "segoeui,arial,dejavusans"   # có đủ dấu tiếng Việt
-        self.name_font = pygame.font.SysFont(fonts, 23, bold=True)
-        self.score_font = pygame.font.SysFont(fonts, 22, bold=True)
+        self.score_font = get_font(15, role="ui")
 
         self._xo_font_path = self._find_xo_font_path()
         self._xo_font = self._get_xo_font(self.SYMBOL_FONT_SIZE)
@@ -286,7 +293,7 @@ class PlayerPanel:
         btn_y = self.center_y + 250
         undo_x = self.center_x - btn_w - gap // 2
         redo_x = self.center_x + gap // 2
-        btn_font = pygame.font.SysFont(fonts, 19, bold=True)
+        btn_font = get_font(13, role="ui")
         accent = (110, 124, 235)
         self.undo_button = ActionButton("UNDO", (btn_w, btn_h), (undo_x, btn_y),
                                         accent, btn_font)
@@ -369,6 +376,8 @@ class PlayerPanel:
         self.reset_timer()
 
     def time_left(self):
+        if self.turn_time is None:
+            return None
         elapsed = (pygame.time.get_ticks() - self.start_ticks) / 1000
         if self.loop:
             elapsed %= self.turn_time
@@ -376,7 +385,8 @@ class PlayerPanel:
 
     def is_time_up(self):
         # chỉ có ý nghĩa khi loop=False
-        return self.time_left() <= 0
+        left = self.time_left()
+        return left is not None and left <= 0
 
     # ---------------- Dựng sẵn hình tĩnh (chỉ chạy 1 lần) ----------------
     def _build_cards(self):
@@ -386,6 +396,7 @@ class PlayerPanel:
         body = rect_mask(self.card_w, self.CARD_H, radius)
         border = rect_mask(self.card_w, self.CARD_H, radius, border=1.5)
         track = rect_mask(self.card_w, self.CARD_H, radius, border=self.BORDER)
+        self.active_border = track
         avatar = (self.PAD + 46, size[1] // 2)
         # hình trắng, tô màu mỗi frame theo thời gian còn lại
         self.avatar_ring = circle_mask(30, border=3)
@@ -423,30 +434,38 @@ class PlayerPanel:
                 pair.append(surf)
             self.cards.append(pair)
 
+    def set_scores(self, scores):
+        new_scores = [tuple(scores[0]), tuple(scores[1])]
+        if new_scores != self.scores:
+            self.scores = new_scores
+            self._build_cards()
+
     def _card_text(self, surf, index, active):
         left = self.PAD + 88
         max_w = self.card_w - 100
         label = self.names[index]
-        if self.name_font.size(label)[0] > max_w:
-            while label and self.name_font.size(label + "…")[0] > max_w:
+        name_font = get_compatible_font(label, 15, role="ui")
+        if name_font.size(label)[0] > max_w:
+            while label and name_font.size(label + "...")[0] > max_w:
                 label = label[:-1]
-            label += "…"
-        text = self.name_font.render(label, True,
-                                     self.TEXT_COLOR if active else (176, 183, 210))
+            label += "..."
+        text = name_font.render(label, False,
+                                self.TEXT_COLOR if active else (176, 183, 210))
         mid = surf.get_height() // 2
         surf.blit(text, text.get_rect(midleft=(left, mid - 15)))
-        self._card_score(surf, (left, mid + 17), active)
+        self._card_score(surf, (left, mid + 17), active, self.scores[index])
 
-    def _card_score(self, surf, midleft, active):
-        """Dòng 0/0/0 (xanh / đỏ / vàng). Hiện chỉ để trưng, chưa có logic."""
-        parts = (("0", self.ACTIVE_COLOR), ("/", (128, 136, 168)),
-                 ("0", self.DANGER_COLOR), ("/", (128, 136, 168)),
-                 ("0", self.WARN_COLOR))
+    def _card_score(self, surf, midleft, active, score=(0, 0, 0)):
+        """Dòng W/L/D (xanh / đỏ / vàng)."""
+        wins, losses, draws = score
+        parts = ((str(wins), self.ACTIVE_COLOR), ("/", (128, 136, 168)),
+                 (str(losses), self.DANGER_COLOR), ("/", (128, 136, 168)),
+                 (str(draws), self.WARN_COLOR))
         x, y = midleft
         for char, color in parts:
             if not active:      # thẻ chờ lượt thì màu dịu đi
                 color = mix(color, (45, 50, 74), 0.35)
-            image = self.score_font.render(char, True, color)
+            image = self.score_font.render(char, False, color)
             surf.blit(image, image.get_rect(midleft=(x, y)))
             x += image.get_width() + 5
 
@@ -478,7 +497,7 @@ class PlayerPanel:
         if turn_info is not None:
             player, left = turn_info
             self.current = 0 if player == 1 else 1
-            left = max(0.0, float(left))
+            left = None if left is None else max(0.0, float(left))
         else:
             left = self.time_left()
 
@@ -487,7 +506,10 @@ class PlayerPanel:
         self.last_frame = now
         ease = 1 - math.exp(-dt * 12)
 
-        goal = self._time_color(left / self.turn_time)
+        if self.turn_time is None or left is None:
+            goal = self.ACTIVE_COLOR
+        else:
+            goal = self._time_color(left / self.turn_time)
         self.ring_color = [c + (g - c) * ease for c, g in zip(self.ring_color, goal)]
         color = tuple(int(c + 0.5) for c in self.ring_color)
 
@@ -497,8 +519,14 @@ class PlayerPanel:
             center = (self.center_x, self.center_y + offset)
             self._draw_card(screen, i, center, color)
             if i == self.current:
-                self._draw_timer_border(screen, center, left, color, self.level[i])
-                self._draw_sparks(screen, center, color, dt)
+                if self.turn_time is None or left is None:
+                    self.heads = []
+                    self.sparks.clear()
+                    border = tint(self.active_border, (*color, int(255 * self.level[i])))
+                    stamp(screen, border, center)
+                else:
+                    self._draw_timer_border(screen, center, left, color, self.level[i])
+                    self._draw_sparks(screen, center, color, dt)
 
         self.undo_button.draw(screen, dt)
         self.redo_button.draw(screen, dt)
