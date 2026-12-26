@@ -526,7 +526,13 @@ class Game:
             if self.board is not None:
                 board_data = self.game_logic.board if self.game_logic is not None else None
                 winning_cells = self._get_highlighted_winning_cells()
-                self.board.draw(self.screen, board_data, winning_cells=winning_cells)
+                last_move = self.game_logic.get_last_move() if self.game_logic is not None else None
+                self.board.draw(
+                    self.screen,
+                    board_data,
+                    winning_cells=winning_cells,
+                    last_move=last_move,
+                )
 
             if self.hud is not None:
                 turn_info = self.game_logic.get_turn_info() if self.game_logic is not None else None

@@ -88,8 +88,8 @@ class Board:
     def update(self, dt):
         self.input_handler.update(dt)
 
-    def draw(self, screen, board_data=None, winning_cells=None):
-        self.renderer.draw(screen, board_data, winning_cells=winning_cells)
+    def draw(self, screen, board_data=None, winning_cells=None, last_move=None):
+        self.renderer.draw(screen, board_data, winning_cells=winning_cells, last_move=last_move)
 
     def run_frame(self, screen, events, dt, board_data=None):
         for event in events:
@@ -150,7 +150,7 @@ def test_board():
                 game_logic.notify_cell_clicked(*cell)
 
         board.update(dt)
-        board.draw(screen, game_logic.board)
+        board.draw(screen, game_logic.board, last_move=game_logic.get_last_move())
         hud.draw(screen, game_logic.get_turn_info())
 
         pygame.display.flip()

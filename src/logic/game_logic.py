@@ -101,6 +101,11 @@ class GameLogic:
     def is_draw(self):
         return self.win_status == "draw"
 
+    def get_last_move(self):
+        if not self.board:
+            return None
+        return next(reversed(self.board))
+
     def sync_end_state(self):
         """Re-evaluate winning state when continuing from save"""
         if self.win_status != 0:

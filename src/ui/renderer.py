@@ -218,8 +218,43 @@ class Renderer:
 
         screen.set_clip(None)
 
+    def draw_last_move_highlight(self, screen, last_move):
+        if last_move is None:
+            return
+        b = self.board
+        r, c = last_move
+        (lx, ty), (rx, by) = b.cell_to_rect(r, c)
+        in_view = (rx > b.board_left and lx < b.board_left + b.board_px and
+                   by > b.board_top  and ty < b.board_top  + b.board_px)
+        if not in_view:
+            return
+
+        clip_rect = pygame.Rect(b.board_left, b.board_top, b.board_px, b.board_px)
+        screen.set_clip(clip_rect)
+
+        cell_rect = pygame.Rect(lx, ty, b.cell_size, b.cell_size)
+        thickness = max(2, b.cell_size // 12)
+        bracket_len = max(6, b.cell_size // 4)
+        color = (255, 224, 72)
+
+        left, top = cell_rect.left, cell_rect.top
+        right, bottom = cell_rect.right, cell_rect.bottom
+
+        # 4 corner L-brackets so the X/O piece stays clearly visible
+        corners = [
+            ((left, top), (bracket_len, thickness), (left, top), (thickness, bracket_len)),
+            ((right - bracket_len, top), (bracket_len, thickness), (right - thickness, top), (thickness, bracket_len)),
+            ((left, bottom - thickness), (bracket_len, thickness), (left, bottom - bracket_len), (thickness, bracket_len)),
+            ((right - bracket_len, bottom - thickness), (bracket_len, thickness), (right - thickness, bottom - bracket_len), (thickness, bracket_len)),
+        ]
+        for h_pos, h_size, v_pos, v_size in corners:
+            pygame.draw.rect(screen, color, (*h_pos, *h_size))
+            pygame.draw.rect(screen, color, (*v_pos, *v_size))
+
+        screen.set_clip(None)
+
     # ---------- Main draw ----------
-    def draw(self, screen, board_data=None, winning_cells=None):
+    def draw(self, screen, board_data=None, winning_cells=None, last_move=None):
         b = self.board
 
         if self.bg_image is not None:
@@ -238,3 +273,6 @@ class Renderer:
 
         if board_data is not None:
             self.draw_XO(screen, board_data)
+
+        if last_move is not None and not (winning_cells and last_move in winning_cells):
+            self.draw_last_move_highlight(screen, last_move)

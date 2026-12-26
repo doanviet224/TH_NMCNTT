@@ -1,12 +1,12 @@
 {
   "Player 1": {
-    "wins": 10,
+    "wins": 11,
     "losses": 1,
     "draws": 0
   },
   "Player 2": {
     "wins": 1,
-    "losses": 12,
+    "losses": 13,
     "draws": 0
   },
   "You": {
